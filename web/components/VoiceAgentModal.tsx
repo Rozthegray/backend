@@ -53,7 +53,8 @@ const LOW_LATENCY_ROOM_OPTIONS: RoomOptions = {
     channelCount: 1,
   },
   publishDefaults: {
-    dtx: true,
+    // Keep dtx false so Gemini Live receives continuous silence frames to detect end-of-speech
+    dtx: false,
     red: true,
     audioPreset: AudioPresets.speech,
   },
