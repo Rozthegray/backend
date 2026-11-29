@@ -15,6 +15,7 @@ import {
   RoomEvent,
   type Participant,
   type RoomOptions,
+  type TrackPublication,
 } from "livekit-client";
 import "@livekit/components-styles";
 import {
@@ -53,7 +54,7 @@ const LOW_LATENCY_ROOM_OPTIONS: RoomOptions = {
     channelCount: 1,
   },
   publishDefaults: {
-    // Keep dtx false so Gemini Live receives continuous silence frames to detect end-of-speech
+    // Keep dtx false so continuous silence frames reach VAD cleanly
     dtx: false,
     red: true,
     audioPreset: AudioPresets.speech,
@@ -163,6 +164,106 @@ function playRingRingTone(ctx: AudioContext) {
 
   playBurst(0, 0.2);
   playBurst(0.3, 0.2);
+}
+
+function useMicLevel(
+  isMicrophoneEnabled: boolean,
+  microphoneTrack?: TrackPublication
+): number {
+  const [level, setLevel] = useState(0);
+
+  useEffect(() => {
+    const mediaStreamTrack = microphoneTrack?.track?.mediaStreamTrack;
+    if (!isMicrophoneEnabled || !mediaStreamTrack) {
+      setLevel(0);
+      return;
+    }
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    let rafId = 0;
+    let lastUpdate = 0;
+    const ctx = new AudioCtx();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.6;
+
+    const stream = new MediaStream([mediaStreamTrack]);
+    const source = ctx.createMediaStreamSource(stream);
+    source.connect(analyser);
+
+    const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+    const tick = (now: number) => {
+      if (now - lastUpdate >= 70) {
+        lastUpdate = now;
+        analyser.getByteTimeDomainData(dataArray);
+        let sumSquares = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          const normalized = (dataArray[i] - 128) / 128;
+          sumSquares += normalized * normalized;
+        }
+        const rms = Math.sqrt(sumSquares / dataArray.length);
+        // Amplify subtle speech so distant mics still light the meter clearly
+        setLevel(Math.min(1, rms * 5.5));
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      source.disconnect();
+      analyser.disconnect();
+      ctx.close().catch(() => {});
+    };
+  }, [isMicrophoneEnabled, microphoneTrack]);
+
+  return level;
+}
+
+function MicSignalMeter({
+  level,
+  enabled,
+}: {
+  level: number;
+  enabled: boolean;
+}) {
+  const thresholds = [0.06, 0.2, 0.42, 0.68];
+
+  return (
+    <div
+      className="mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10"
+      aria-label={enabled ? "Microphone signal active" : "Microphone muted"}
+    >
+      <div className="flex items-end gap-0.5 h-3.5">
+        {thresholds.map((threshold, idx) => {
+          const active = enabled && level >= threshold;
+          const heights = ["h-1.5", "h-2", "h-3", "h-3.5"];
+          return (
+            <span
+              key={threshold}
+              className={`w-1 rounded-full transition-all duration-75 ${heights[idx]} ${
+                active ? "bg-[#25D366]" : "bg-white/20"
+              }`}
+            />
+          );
+        })}
+      </div>
+      <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-300">
+        {!enabled
+          ? "Mic Muted"
+          : level >= 0.06
+            ? "Voice Detected"
+            : "Mic Ready"}
+      </span>
+    </div>
+  );
 }
 
 function FemaleEngineerAvatar({
@@ -288,13 +389,16 @@ function WhatsAppCallView({
   summaryText: string;
 }) {
   const room = useRoomContext();
-  const { localParticipant, isMicrophoneEnabled } = useLocalParticipant();
+  const { localParticipant, isMicrophoneEnabled, microphoneTrack } =
+    useLocalParticipant();
   const { state: agentState, agentAttributes } = useVoiceAssistant();
+  const micLevel = useMicLevel(isMicrophoneEnabled, microphoneTrack);
 
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [speakerMuted, setSpeakerMuted] = useState(false);
   const [hasAgentSpoken, setHasAgentSpoken] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
+  const [reconnectStalled, setReconnectStalled] = useState(false);
   const [poorNetwork, setPoorNetwork] = useState(false);
   const [ringTick, setRingTick] = useState(0);
   const [spokenLine, setSpokenLine] = useState("");
@@ -321,6 +425,7 @@ function WhatsAppCallView({
     const onReconnecting = () => setIsReconnecting(true);
     const onReconnected = () => {
       setIsReconnecting(false);
+      setReconnectStalled(false);
       setPoorNetwork(false);
     };
     const onQualityChanged = (
@@ -344,6 +449,16 @@ function WhatsAppCallView({
       room.off(RoomEvent.ConnectionQualityChanged, onQualityChanged);
     };
   }, [room]);
+
+  // Surface instant direct phone/WhatsApp fallback if reconnect stalls > 5s
+  useEffect(() => {
+    if (!isReconnecting) {
+      setReconnectStalled(false);
+      return;
+    }
+    const timeout = setTimeout(() => setReconnectStalled(true), 5000);
+    return () => clearTimeout(timeout);
+  }, [isReconnecting]);
 
   // Play gentle ring tone only until the agent prepares to greet or speaks
   useEffect(() => {
@@ -555,8 +670,14 @@ function WhatsAppCallView({
             ? "One moment..."
             : "Listening to you...";
 
+  const directWhatsAppFallback =
+    whatsappUrl ||
+    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
+      "Hello Ohiagwu International, my call signal dropped. Please assist me."
+    )}`;
+
   return (
-    <div className="bg-[#0B141A] text-white flex flex-col justify-between min-h-[450px]">
+    <div className="bg-[#0B141A] text-white flex flex-col justify-between min-h-[460px]">
       {/* TOP: Call Duration + Network Banner */}
       <div className="pt-6 pb-3 px-6 text-center border-b border-white/10">
         <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">
@@ -574,9 +695,28 @@ function WhatsAppCallView({
               : "Weak signal. Optimizing voice audio..."}
           </div>
         )}
+
+        {reconnectStalled && (
+          <div className="mt-2.5 flex items-center justify-center gap-2">
+            <a
+              href={`tel:${PHONE_NUMBER}`}
+              className="inline-flex items-center gap-1 bg-white text-[#0B141A] px-2.5 py-1.5 rounded-md font-mono text-[10px] font-bold uppercase"
+            >
+              <Phone size={11} /> Call Direct
+            </a>
+            <a
+              href={directWhatsAppFallback}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 bg-[#25D366] text-white px-2.5 py-1.5 rounded-md font-mono text-[10px] font-bold uppercase"
+            >
+              <MessageCircle size={11} /> WhatsApp
+            </a>
+          </div>
+        )}
       </div>
 
-      {/* CENTER: Female Engineer Icon + Ringing / Listening / Speaking */}
+      {/* CENTER: Female Engineer Icon + Ringing / Listening / Speaking + Live Mic Meter */}
       <div className="px-6 py-6 flex flex-col items-center text-center flex-1 justify-center">
         <FemaleEngineerAvatar mode={avatarMode} />
 
@@ -596,6 +736,8 @@ function WhatsAppCallView({
         >
           {statusLabel}
         </p>
+
+        <MicSignalMeter level={micLevel} enabled={isMicrophoneEnabled} />
 
         {avatarMode === "ringing" ? (
           <p className="mt-3 text-xs text-neutral-400 max-w-xs leading-relaxed">
@@ -733,6 +875,7 @@ export function VoiceAgentModal({
   const [summaryText, setSummaryText] = useState("");
   const autoStartedRef = useRef(false);
 
+  // Full reset (used when closing modal or starting a fresh call)
   const resetCallState = useCallback(() => {
     setToken("");
     setEmergencyActive(false);
@@ -740,6 +883,11 @@ export function VoiceAgentModal({
     setWhatsappUrl("");
     setSummaryText("");
     setError("");
+  }, []);
+
+  // Soft disconnect: exits LiveKitRoom while keeping captured WhatsApp handoff visible
+  const handleDisconnect = useCallback(() => {
+    setToken("");
   }, []);
 
   const startSession = useCallback(async () => {
@@ -829,6 +977,29 @@ export function VoiceAgentModal({
               </div>
             )}
 
+            {whatsappUrl && (
+              <div className="mb-4 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-2">
+                <p className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                  <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                  Your call summary is ready
+                </p>
+                {summaryText && (
+                  <p className="text-[11px] text-emerald-800 line-clamp-2">
+                    {summaryText}
+                  </p>
+                )}
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white py-2.5 px-4 rounded-lg font-mono text-xs font-bold uppercase tracking-wider"
+                >
+                  <MessageCircle size={14} />
+                  Continue on WhatsApp
+                </a>
+              </div>
+            )}
+
             <div className="space-y-2.5">
               <button
                 type="button"
@@ -844,7 +1015,7 @@ export function VoiceAgentModal({
                 ) : (
                   <>
                     <Phone size={16} />
-                    Start Voice Call
+                    {whatsappUrl ? "Call Again" : "Start Voice Call"}
                   </>
                 )}
               </button>
@@ -866,10 +1037,16 @@ export function VoiceAgentModal({
             connect={true}
             audio={true}
             video={false}
-            onDisconnected={resetCallState}
+            onError={(err) =>
+              setError(
+                err?.message ||
+                  "Could not access microphone or connect voice call."
+              )
+            }
+            onDisconnected={handleDisconnect}
           >
             <WhatsAppCallView
-              onEndCall={resetCallState}
+              onEndCall={handleDisconnect}
               onEmergencyEscalation={(payload) => {
                 setEmergencyActive(true);
                 setCollectedData((prev) => ({ ...prev, ...payload }));
