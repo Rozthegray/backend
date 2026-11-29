@@ -9,7 +9,13 @@ import {
   useRoomContext,
   useDataChannel,
 } from "@livekit/components-react";
-import { AudioPresets, RoomEvent, type RoomOptions } from "livekit-client";
+import {
+  AudioPresets,
+  ConnectionQuality,
+  RoomEvent,
+  type Participant,
+  type RoomOptions,
+} from "livekit-client";
 import "@livekit/components-styles";
 import {
   Phone,
@@ -24,6 +30,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Ear,
+  WifiOff,
 } from "lucide-react";
 
 const PHONE_NUMBER = (
@@ -37,11 +44,13 @@ const WHATSAPP_NUMBER = (
 const TOKEN_MAX_AGE_MS = 45 * 60 * 1000;
 
 const LOW_LATENCY_ROOM_OPTIONS: RoomOptions = {
+  adaptiveStream: true,
   dynacast: true,
   audioCaptureDefaults: {
     echoCancellation: true,
     noiseSuppression: true,
     autoGainControl: true,
+    channelCount: 1,
   },
   publishDefaults: {
     dtx: true,
@@ -58,14 +67,20 @@ export interface PrefetchedVoiceToken {
 
 interface QuotePayload {
   action?: string;
+  lead_id?: string;
   client_name?: string;
   company?: string;
+  property_type?: string;
+  building_size?: string;
   location?: string;
+  address?: string;
   project_name?: string;
   email?: string;
   phone_or_whatsapp?: string;
+  phone_number?: string;
   project_type?: string;
   lift_type?: string;
+  needed_elevator?: string;
   quantity?: string | number;
   floors_and_stops?: string;
   load?: string;
@@ -85,16 +100,23 @@ function formatDuration(totalSeconds: number): string {
 }
 
 function formatQuoteSummary(data: QuotePayload): string {
+  const phone = data.phone_number || data.phone_or_whatsapp;
+  const address = data.address || data.location;
+  const lift = data.needed_elevator || data.lift_type;
+
   return [
-    "ELEVATOR QUOTE & ENQUIRY — OHIAGWU INTERNATIONAL",
+    "ELEVATOR QUOTE & ENQUIRY, OHIAGWU INTERNATIONAL",
+    data.lead_id ? `Ticket: #${data.lead_id}` : "",
     data.client_name ? `Name: ${data.client_name}` : "",
     data.company ? `Company: ${data.company}` : "",
-    data.location ? `Location: ${data.location}` : "",
+    phone ? `Phone / WhatsApp: ${phone}` : "",
+    data.property_type ? `Property Type: ${data.property_type}` : "",
+    data.building_size ? `Building / Site Size: ${data.building_size}` : "",
+    address ? `Address / Location: ${address}` : "",
     data.project_name ? `Project: ${data.project_name}` : "",
     data.email ? `Email: ${data.email}` : "",
-    data.phone_or_whatsapp ? `Phone / WhatsApp: ${data.phone_or_whatsapp}` : "",
     data.project_type ? `Project Type: ${data.project_type}` : "",
-    data.lift_type ? `System / Lift Type: ${data.lift_type}` : "",
+    lift ? `Needed System: ${lift}` : "",
     data.quantity ? `Quantity: ${data.quantity}` : "",
     data.floors_and_stops ? `Floors & Stops: ${data.floors_and_stops}` : "",
     data.load ? `Load: ${data.load}` : "",
@@ -122,9 +144,10 @@ function playRingRingTone(ctx: AudioContext) {
     osc1.frequency.setValueAtTime(440, now + startOffset);
     osc2.frequency.setValueAtTime(480, now + startOffset);
 
+    // Gentle volume so laptop/phone speakers don't bleed back into the mic
     gain.gain.setValueAtTime(0.0001, now + startOffset);
-    gain.gain.exponentialRampToValueAtTime(0.035, now + startOffset + 0.03);
-    gain.gain.setValueAtTime(0.035, now + startOffset + duration - 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.022, now + startOffset + 0.03);
+    gain.gain.setValueAtTime(0.022, now + startOffset + duration - 0.04);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + duration);
 
     osc1.connect(gain);
@@ -137,8 +160,8 @@ function playRingRingTone(ctx: AudioContext) {
     osc2.stop(now + startOffset + duration + 0.01);
   };
 
-  playBurst(0, 0.22);
-  playBurst(0.32, 0.22);
+  playBurst(0, 0.2);
+  playBurst(0.3, 0.2);
 }
 
 function FemaleEngineerAvatar({
@@ -237,7 +260,7 @@ function FemaleEngineerAvatar({
           aria-label="Ringing"
           className="absolute -bottom-2 bg-amber-400 text-slate-950 px-2.5 py-1 rounded-full shadow-md flex items-center gap-1 h-6 font-mono text-[9px] font-bold uppercase"
         >
-          <Phone size={11} /> Ringing...
+          <Phone size={11} /> {mode === "thinking" ? "Thinking..." : "Ringing..."}
         </div>
       )}
     </div>
@@ -270,6 +293,8 @@ function WhatsAppCallView({
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const [speakerMuted, setSpeakerMuted] = useState(false);
   const [hasAgentSpoken, setHasAgentSpoken] = useState(false);
+  const [isReconnecting, setIsReconnecting] = useState(false);
+  const [poorNetwork, setPoorNetwork] = useState(false);
   const [ringTick, setRingTick] = useState(0);
   const [spokenLine, setSpokenLine] = useState("");
   const autoOpenedRef = useRef(false);
@@ -288,9 +313,46 @@ function WhatsAppCallView({
     }
   }, [agentState]);
 
-  // Play "ring-ring" while connecting until the agent first speaks
+  // Monitor network dips and LiveKit auto-reconnection
   useEffect(() => {
-    if (hasAgentSpoken || agentState === "speaking" || speakerMuted) {
+    if (!room) return;
+
+    const onReconnecting = () => setIsReconnecting(true);
+    const onReconnected = () => {
+      setIsReconnecting(false);
+      setPoorNetwork(false);
+    };
+    const onQualityChanged = (
+      quality: ConnectionQuality,
+      participant: Participant
+    ) => {
+      if (!participant.isLocal) return;
+      setPoorNetwork(
+        quality === ConnectionQuality.Poor ||
+          quality === ConnectionQuality.Lost
+      );
+    };
+
+    room.on(RoomEvent.Reconnecting, onReconnecting);
+    room.on(RoomEvent.Reconnected, onReconnected);
+    room.on(RoomEvent.ConnectionQualityChanged, onQualityChanged);
+
+    return () => {
+      room.off(RoomEvent.Reconnecting, onReconnecting);
+      room.off(RoomEvent.Reconnected, onReconnected);
+      room.off(RoomEvent.ConnectionQualityChanged, onQualityChanged);
+    };
+  }, [room]);
+
+  // Play gentle ring tone only until the agent prepares to greet or speaks
+  useEffect(() => {
+    if (
+      hasAgentSpoken ||
+      agentState === "speaking" ||
+      agentState === "thinking" ||
+      speakerMuted ||
+      isReconnecting
+    ) {
       if (audioCtxRef.current) {
         audioCtxRef.current.close().catch(() => {});
         audioCtxRef.current = null;
@@ -323,7 +385,7 @@ function WhatsAppCallView({
       ctx.close().catch(() => {});
       audioCtxRef.current = null;
     };
-  }, [hasAgentSpoken, agentState, speakerMuted]);
+  }, [hasAgentSpoken, agentState, speakerMuted, isReconnecting]);
 
   // Sync speaker mute state with RoomAudioRenderer's audio elements
   useEffect(() => {
@@ -374,12 +436,12 @@ function WhatsAppCallView({
       )}`;
       const shortSummary = [
         data.client_name,
-        data.lift_type,
-        data.location,
+        data.needed_elevator || data.lift_type,
+        data.address || data.location,
         data.inquiry,
       ]
         .filter(Boolean)
-        .join(" — ");
+        .join(", ");
 
       onRedirectReady(
         url,
@@ -422,14 +484,21 @@ function WhatsAppCallView({
         const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
           formatted
         )}`;
-        const shortSummary = [data.client_name, data.lift_type, data.location]
+        const shortSummary = [
+          data.client_name,
+          data.needed_elevator || data.lift_type,
+          data.address || data.location,
+        ]
           .filter(Boolean)
-          .join(" — ");
+          .join(", ");
         onRedirectReady(url, shortSummary || "Quote summary ready", false);
         return;
       }
 
-      if (data.action === "redirect_whatsapp") {
+      if (
+        data.action === "transfer_human" ||
+        data.action === "redirect_whatsapp"
+      ) {
         onQuoteCaptured(data);
         openWhatsAppNow(data, Boolean(data.urgent));
       }
@@ -451,6 +520,17 @@ function WhatsAppCallView({
     });
   };
 
+  const handleHangUp = () => {
+    if (room) {
+      room
+        .disconnect()
+        .catch(() => {})
+        .finally(onEndCall);
+    } else {
+      onEndCall();
+    }
+  };
+
   const avatarMode: "ringing" | "speaking" | "listening" | "thinking" =
     agentState === "speaking"
       ? "speaking"
@@ -460,21 +540,23 @@ function WhatsAppCallView({
           ? "thinking"
           : "listening";
 
-  const statusLabel = emergencyActive
-    ? "Emergency Escalated to Management"
-    : avatarMode === "ringing"
-      ? ringTick === 0
-        ? "Ringing... Connecting to agent"
-        : "Connecting to agent..."
-      : avatarMode === "speaking"
-        ? "Speaking now..."
-        : avatarMode === "thinking"
-          ? "One moment..."
-          : "Listening to you...";
+  const statusLabel = isReconnecting
+    ? "Reconnecting network..."
+    : emergencyActive
+      ? "Emergency Escalated to Management"
+      : avatarMode === "ringing"
+        ? ringTick === 0
+          ? "Ringing... Connecting to agent"
+          : "Connecting to agent..."
+        : avatarMode === "speaking"
+          ? "Speaking now..."
+          : avatarMode === "thinking"
+            ? "One moment..."
+            : "Listening to you...";
 
   return (
     <div className="bg-[#0B141A] text-white flex flex-col justify-between min-h-[450px]">
-      {/* TOP: Call Duration */}
+      {/* TOP: Call Duration + Network Banner */}
       <div className="pt-6 pb-3 px-6 text-center border-b border-white/10">
         <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">
           OHIAGWU TECHNICAL DESK
@@ -482,22 +564,33 @@ function WhatsAppCallView({
         <p className="font-mono text-lg font-bold tracking-widest text-white mt-0.5">
           {formatDuration(secondsElapsed)}
         </p>
+
+        {(isReconnecting || poorNetwork) && (
+          <div className="mt-2 inline-flex items-center gap-1.5 bg-amber-500/20 border border-amber-400/40 text-amber-200 px-2.5 py-1 rounded-full text-[11px] font-medium">
+            <WifiOff size={12} />
+            {isReconnecting
+              ? "Network dipped. Reconnecting automatically..."
+              : "Weak signal. Optimizing voice audio..."}
+          </div>
+        )}
       </div>
 
       {/* CENTER: Female Engineer Icon + Ringing / Listening / Speaking */}
       <div className="px-6 py-6 flex flex-col items-center text-center flex-1 justify-center">
         <FemaleEngineerAvatar mode={avatarMode} />
 
-        <h3 className="text-xl font-extrabold tracking-tight text-white mt-5">
+        <h3 className="text-xl font-bold tracking-tight text-white mt-5">
           Engr. Ngozi • Technical Desk
         </h3>
         <p
           className={`font-mono text-xs font-semibold mt-1 ${
-            avatarMode === "speaking"
-              ? "text-[#25D366]"
-              : avatarMode === "ringing"
-                ? "text-amber-300"
-                : "text-sky-300"
+            isReconnecting
+              ? "text-amber-300"
+              : avatarMode === "speaking"
+                ? "text-[#25D366]"
+                : avatarMode === "ringing"
+                  ? "text-amber-300"
+                  : "text-sky-300"
           }`}
         >
           {statusLabel}
@@ -505,8 +598,8 @@ function WhatsAppCallView({
 
         {avatarMode === "ringing" ? (
           <p className="mt-3 text-xs text-neutral-400 max-w-xs leading-relaxed">
-            Connecting to agent — she will greet you as soon as the line picks
-            up.
+            Connecting you to our engineer. She will greet you as soon as the
+            line picks up.
           </p>
         ) : (
           spokenLine && (
@@ -517,14 +610,14 @@ function WhatsAppCallView({
         )}
 
         {emergencyActive && (
-          <div className="mt-3 w-full max-w-xs bg-[#C94F16] border border-white/30 px-3.5 py-2 flex items-center justify-between gap-2 text-left">
+          <div className="mt-3 w-full max-w-xs bg-[#C4653B] border border-white/30 rounded-lg px-3.5 py-2 flex items-center justify-between gap-2 text-left">
             <span className="text-[11px] font-bold flex items-center gap-1.5">
               <AlertTriangle size={14} className="shrink-0" />
               Escalated to management
             </span>
             <a
               href={`tel:${PHONE_NUMBER}`}
-              className="bg-white text-[#C94F16] px-2 py-1 font-mono text-[10px] font-bold uppercase"
+              className="bg-white text-[#C4653B] px-2 py-1 rounded font-mono text-[10px] font-bold uppercase"
             >
               Call 24/7
             </a>
@@ -532,16 +625,16 @@ function WhatsAppCallView({
         )}
 
         {collectedData && (
-          <div className="mt-2.5 w-full max-w-xs bg-white/10 border border-white/15 px-3 py-1.5 text-[11px] text-neutral-200 flex items-center gap-1.5 truncate">
+          <div className="mt-2.5 w-full max-w-xs bg-white/10 border border-white/15 rounded-lg px-3 py-1.5 text-[11px] text-neutral-200 flex items-center gap-1.5 truncate">
             <CheckCircle2 size={13} className="text-[#25D366] shrink-0" />
             <span className="truncate">
               {[
                 collectedData.client_name,
-                collectedData.location,
-                collectedData.lift_type,
+                collectedData.address || collectedData.location,
+                collectedData.needed_elevator || collectedData.lift_type,
               ]
                 .filter(Boolean)
-                .join(" • ") || "Quote noted"}
+                .join(" • ") || "Details captured"}
             </span>
           </div>
         )}
@@ -551,10 +644,11 @@ function WhatsAppCallView({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white py-2.5 px-4 font-mono text-xs font-bold uppercase tracking-wider"
+            className="mt-3 inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-[#1ebe5d] text-white py-2.5 px-4 rounded-lg font-mono text-xs font-bold uppercase tracking-wider"
           >
             <MessageCircle size={14} />
-            WhatsApp Quote ({summaryText.slice(0, 22)}...)
+            Continue on WhatsApp
+            {summaryText ? ` (${summaryText.slice(0, 18)}...)` : ""}
           </a>
         )}
       </div>
@@ -601,7 +695,7 @@ function WhatsAppCallView({
 
         <button
           type="button"
-          onClick={onEndCall}
+          onClick={handleHangUp}
           className="flex flex-col items-center gap-1.5 cursor-pointer"
         >
           <span className="w-12 h-12 rounded-full bg-[#E53935] hover:bg-[#c62828] text-white flex items-center justify-center shadow-lg transition-transform active:scale-95">
@@ -697,8 +791,8 @@ export function VoiceAgentModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-sm bg-white shadow-2xl border-t-4 border-[#C94F16] overflow-hidden text-neutral-950">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#121923]/75 backdrop-blur-sm p-4">
+      <div className="relative w-full max-w-sm bg-white rounded-[16px] shadow-2xl border-t-4 border-[#C4653B] overflow-hidden text-[#121923]">
         <button
           type="button"
           onClick={handleClose}
@@ -715,21 +809,21 @@ export function VoiceAgentModal({
         {!token ? (
           <div className="p-6 md:p-7">
             <div className="mb-6 pr-5">
-              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#C94F16] uppercase">
+              <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#C4653B] uppercase">
                 OHIAGWU TECHNICAL DESK
               </span>
-              <h3 className="text-xl font-extrabold tracking-tight mt-1">
+              <h3 className="text-xl font-bold tracking-tight mt-1">
                 Call Our Technical Engineer
               </h3>
-              <p className="text-xs text-neutral-600 mt-1.5 leading-relaxed">
-                Start a live voice call with our desk. She greets you right
-                away, listens to your request, escalates emergencies
-                immediately, and captures your quote details.
+              <p className="text-xs text-[#475569] mt-1.5 leading-relaxed">
+                Start a live voice call with Engr. Ngozi. She answers right
+                away, handles urgent lift faults immediately, and prepares your
+                quote for WhatsApp.
               </p>
             </div>
 
             {error && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+              <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
                 {error}
               </div>
             )}
@@ -739,7 +833,7 @@ export function VoiceAgentModal({
                 type="button"
                 onClick={startSession}
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white py-3.5 px-5 font-mono font-bold uppercase tracking-[0.15em] text-xs transition-colors shadow-md disabled:opacity-60 cursor-pointer"
+                className="w-full flex items-center justify-center gap-2.5 bg-[#25D366] hover:bg-[#1ebe5d] text-white py-3.5 px-5 rounded-lg font-mono font-bold uppercase tracking-[0.15em] text-xs transition-colors shadow-md disabled:opacity-60 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -756,9 +850,9 @@ export function VoiceAgentModal({
 
               <a
                 href={`tel:${PHONE_NUMBER}`}
-                className="w-full flex items-center justify-center gap-2 border border-neutral-300 hover:border-black text-neutral-900 py-2.5 px-4 font-mono font-bold uppercase tracking-wider text-xs transition-colors"
+                className="w-full flex items-center justify-center gap-2 border border-slate-300 hover:border-[#121923] text-[#121923] py-2.5 px-4 rounded-lg font-mono font-bold uppercase tracking-wider text-xs transition-colors"
               >
-                <Phone size={14} className="text-[#C94F16]" />
+                <Phone size={14} className="text-[#C4653B]" />
                 Call 24/7 Support Direct
               </a>
             </div>
