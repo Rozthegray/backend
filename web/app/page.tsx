@@ -13,6 +13,7 @@ import {
   MessageCircle,
   Plus,
   Minus,
+  ChevronDown,
 } from "lucide-react";
 import {
   VoiceAgentModal,
@@ -37,44 +38,44 @@ const WHATSAPP_NUMBER = (
 const CORE_SERVICES = [
   {
     code: "01",
-    title: "Passenger Lifts",
-    specs: "630–1600KG • MRL & Traction",
-    desc: "Quiet, balanced elevators built for daily residential, office, and hotel traffic.",
+    title: "Residential & Commercial Elevators",
+    tag: "Homes, Offices & Hotels",
+    desc: "Quiet, comfortable passenger lifts built for private duplexes, residential estates, office towers, hospitals, and hotels across Nigeria.",
     icon: "/icons/lift.png",
   },
   {
     code: "02",
     title: "Commercial Escalators",
-    specs: "30° / 35° • VVVF Energy Drive",
-    desc: "Heavy-duty steel trusses engineered for malls, plazas, and high-footfall hubs.",
+    tag: "Malls & Shopping Plazas",
+    desc: "Dependable escalators designed to handle steady daily crowds in busy shopping malls and commercial centers while saving power.",
     icon: "/icons/escalator.png",
   },
   {
     code: "03",
     title: "Moving Walkways",
-    specs: "0°–12° • Anti-Slip Pallets",
-    desc: "Trolley-ready horizontal and inclined walkways for retail centers and terminals.",
+    tag: "Supermarkets & Terminals",
+    desc: "Wide, steady walkways that make moving shopping trolleys, wheelchairs, and luggage effortless across large spaces.",
     icon: "/icons/travelator.png",
   },
   {
     code: "04",
-    title: "Turnkey Installation",
-    specs: "±0.5mm Laser Alignment",
-    desc: "In-house engineers handle shaft survey, rail plumbing, wiring, and load certification.",
+    title: "Complete Lift Installation",
+    tag: "Handled In House",
+    desc: "Our trained local crew handles site inspection, fitting, safety testing, and clean handover from start to finish with zero outsourcing.",
     icon: "/icons/installation.png",
   },
   {
     code: "05",
-    title: "Monthly AMC Servicing",
-    specs: "Preventive Inspections",
-    desc: "Scheduled checks on motors, cables, brakes, and sensors to prevent unplanned stops.",
+    title: "Monthly Lift Maintenance",
+    tag: "Preventive Servicing",
+    desc: "Scheduled monthly care that keeps your elevators smooth, clean, and dependable so your tenants and guests never face sudden stops.",
     icon: "/icons/amc.png",
   },
   {
     code: "06",
     title: "24/7 Emergency Repair",
-    specs: "Genuine OEM Spare Parts",
-    desc: "Rapid diagnostics and standby technicians ready whenever a lift faults.",
+    tag: "Always On Standby",
+    desc: "Fast round the clock support whenever a lift faults. Our technicians respond quickly with genuine spare parts to get you moving again.",
     icon: "/icons/emergency.png",
   },
 ];
@@ -82,57 +83,102 @@ const CORE_SERVICES = [
 const SYSTEMS_SHOWCASE = [
   {
     id: "passenger-lifts",
-    code: "SYS-01",
-    title: "Mid & Low-Rise Passenger Lifts",
-    specs: "630–1600KG • 1.0–2.5 M/S",
-    desc: "Silent cabins tailored for apartments, corporate offices, hospitals, and hotels.",
+    title: "Passenger & Home Lifts",
+    tag: "Residential & Commercial",
+    desc: "Smooth, quiet cabins tailored for family homes, luxury apartments, corporate offices, hospitals, and hotels.",
     installImg: "/gallery-03.jpg",
     finishedImg: "/gallery-01.jpg",
   },
   {
     id: "commercial-escalators",
-    code: "SYS-02",
     title: "Commercial Escalators",
-    specs: "30° / 35° • 800–1000MM STEP",
-    desc: "Continuous-duty escalators with full safety sensors and reinforced steel trusses.",
+    tag: "Heavy Daily Foot Traffic",
+    desc: "Strong, reliable escalators built for busy malls and retail complexes, complete with smart rider safety sensors.",
     installImg: "/start-2.jpg",
     finishedImg: "/finish-2.jpg",
   },
   {
     id: "moving-walkways",
-    code: "SYS-03",
     title: "Moving Walkways & Travelators",
-    specs: "0°–12° • ANTI-SLIP PALLETS",
-    desc: "Steady, trolley-friendly walkways built for supermarkets and transit  hubs.",
+    tag: "Retail & Public Transit",
+    desc: "Steady, easy to ride walkways designed for supermarkets, multi level plazas, and busy transit halls.",
     installImg: "/start-3.jpg",
     finishedImg: "/finish-3.jpg",
+  },
+];
+
+const INSTALL_STEPS = [
+  {
+    step: "Step 01",
+    title: "Careful Site Inspection",
+    desc: "We inspect your building layout and measurements before bringing equipment to site so installation goes smoothly without costly surprises.",
+    img: "/east-africa-elevator-guide-rail-installation.webp",
+  },
+  {
+    step: "Step 02",
+    title: "Quiet, Steady Installation",
+    desc: "Our experienced technicians fit every track, cable, and door cleanly so your elevator glides smoothly without shaking or loud noise.",
+    img: "/east-africa-elevator-shaft-survey.webp",
+  },
+  {
+    step: "Step 03",
+    title: "Power Protection & Safety Testing",
+    desc: "Every lift is protected for Nigerian power and generator switchovers, then tested with full weight before we hand over the keys.",
+    img: "/elevator-maintenance-south-africa.webp",
   },
 ];
 
 const REVIEWS = [
   {
     id: 1,
-    name: "Ibeh Charles",
+    name: "Tunde Adeyemi",
     role: "Facility Manager",
-    text: "Delivered cleanly from shaft inspection to handover. Zero vibration and technicians always show up on schedule.",
+    text: "Ohiagwu International handled our office elevator from site inspection to handover. The ride is quiet, the finish is neat, and their team never misses a monthly service visit.",
   },
   {
     id: 2,
-    name: "Arch. Sarah K.",
+    name: "Arch. Sarah Kalu",
     role: "Principal Architect",
-    text: "Shaft measurements and cabin finishing matched our drawings to the millimeter. Silent ride and tidy site work.",
+    text: "Their measurements and cabin finishing matched our building design cleanly. The installation crew kept the site tidy and delivered right on schedule.",
   },
   {
     id: 3,
-    name: "Chinedu E.",
-    role: "Operations Director",
-    text: "A stalled lift is never an option in our facility. Their monthly AMC checks keep uptime consistent without surprises.",
+    name: "Chinedu Eze",
+    role: "Hospital Operations Director",
+    text: "In a busy hospital, a stopped lift is never an option. Their 24/7 support line answers promptly and their monthly checks keep all our elevators dependable.",
   },
   {
     id: 4,
-    name: "Folake A.",
-    role: "Property Developer",
-    text: "You can tell the leadership knows the mechanics, not just sales. Straightforward pricing and solid installation.",
+    name: "Folake Adewale",
+    role: "Real Estate Developer",
+    text: "Straightforward pricing with no hidden stories. You can tell their leadership understands elevators deeply, and residents in our apartments love how smooth the lifts feel.",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Do you supply and install both residential home lifts and commercial elevators in Nigeria?",
+    a: "Yes. We supply and install compact home lifts for private duplexes and residential estates, as well as heavy duty passenger elevators, hospital lifts, escalators, and moving walkways for offices, hotels, and shopping malls nationwide.",
+  },
+  {
+    q: "What happens if electricity goes out while someone is inside the elevator?",
+    a: "Our elevators include automatic emergency landing and voltage protection suited for Nigerian power and generator changeovers. If power drops, a built in backup battery brings the cabin safely to the nearest floor and opens the doors automatically.",
+  },
+  {
+    q: "How fast is your 24/7 emergency repair support?",
+    a: "Our dispatch desk operates 24 hours a day, 7 days a week. You can start a live voice call or send a WhatsApp alert directly from this website, and our nearest standby technician will respond with genuine spare parts.",
+  },
+  {
+    q: "Can you maintain or repair an elevator installed by another company?",
+    a: "Yes. Even if a different contractor installed your current lift, our engineers can inspect it, replace worn or faulty parts with original components, and place your building on a reliable monthly maintenance plan.",
+  },
+  {
+    q: "How much does an elevator supply and installation cost?",
+    a: "Pricing depends on your building height, passenger capacity, cabin finish, and site readiness. Because we source directly from trusted factories with no middlemen, we provide transparent written quotes covering both equipment supply and full installation after a quick consultation.",
+  },
+  {
+    q: "How long does it take to install a new elevator or escalator?",
+    a: "Once your building shaft is ready and equipment arrives on site, standard residential and mid rise passenger lift installations are typically completed within a few weeks, followed by full safety testing and handover.",
   },
 ];
 
@@ -143,12 +189,9 @@ interface InquiryFormState {
   phoneOrWhatsapp: string;
   location: string;
   elevatorType: string;
-  projectStage: string;
   quantity: string;
   floorsAndStops: string;
   load: string;
-  speed: string;
-  powerStandard: string;
   targetDelivery: string;
   requirements: string;
 }
@@ -160,12 +203,9 @@ const INITIAL_INQUIRY: InquiryFormState = {
   phoneOrWhatsapp: "",
   location: "",
   elevatorType: "",
-  projectStage: "",
   quantity: "1",
   floorsAndStops: "",
   load: "",
-  speed: "",
-  powerStandard: "415V / 3-Phase / 50Hz",
   targetDelivery: "",
   requirements: "",
 };
@@ -177,7 +217,8 @@ export default function Home() {
     useState<PrefetchedVoiceToken | null>(null);
   const [isEmergencyOpen, setIsEmergencyOpen] = useState(false);
   const [isDoorTransitioning, setIsDoorTransitioning] = useState(false);
-  const [showTechSpecs, setShowTechSpecs] = useState(false);
+  const [showExtraDetails, setShowExtraDetails] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [statusNotice, setStatusNotice] = useState("");
 
   const [cardMode, setCardMode] = useState<
@@ -190,7 +231,7 @@ export default function Home() {
 
   const [emergencyLocation, setEmergencyLocation] = useState("");
   const [emergencyFault, setEmergencyFault] = useState(
-    "Lift Stalled / Urgent Repair"
+    "Lift Stopped or Urgent Repair"
   );
 
   const [inquiry, setInquiry] = useState<InquiryFormState>(INITIAL_INQUIRY);
@@ -210,7 +251,7 @@ export default function Home() {
         });
       }
     } catch {
-      // VoiceAgentModal falls back to on-demand fetch
+      // VoiceAgentModal falls back to on demand fetch
     }
   }, []);
 
@@ -232,20 +273,18 @@ export default function Home() {
 
   const buildSummaryText = () =>
     [
-      "ELEVATOR SUPPLY & ENQUIRY — OHIAGWU INTERNATIONAL",
+      "ELEVATOR QUOTE & ENQUIRY, OHIAGWU INTERNATIONAL",
       `Name: ${inquiry.name || "Not provided"}`,
       `Company: ${inquiry.company || "Not provided"}`,
       `Email: ${inquiry.email || "Not provided"}`,
       `Phone / WhatsApp: ${inquiry.phoneOrWhatsapp || "Not provided"}`,
       `Site Location: ${inquiry.location || "Not provided"}`,
       `System Needed: ${inquiry.elevatorType || "Not specified"}`,
-      `Project Stage: ${inquiry.projectStage || "Not specified"}`,
       `Quantity: ${inquiry.quantity || "1"} unit(s)`,
-      inquiry.floorsAndStops ? `Floors & Stops: ${inquiry.floorsAndStops}` : "",
-      inquiry.load ? `Load: ${inquiry.load}` : "",
-      inquiry.speed ? `Speed: ${inquiry.speed}` : "",
-      inquiry.targetDelivery ? `Target Delivery: ${inquiry.targetDelivery}` : "",
-      `Requirements: ${inquiry.requirements || "Not specified"}`,
+      inquiry.floorsAndStops ? `Floors: ${inquiry.floorsAndStops}` : "",
+      inquiry.load ? `Passenger Capacity: ${inquiry.load}` : "",
+      inquiry.targetDelivery ? `Target Date: ${inquiry.targetDelivery}` : "",
+      `Project Notes: ${inquiry.requirements || "Not specified"}`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -258,14 +297,14 @@ export default function Home() {
       "_blank",
       "noopener,noreferrer"
     );
-    setStatusNotice("Opening WhatsApp with your project brief pre-filled.");
+    setStatusNotice("Opening WhatsApp with your project enquiry ready to send.");
     setTimeout(() => setStatusNotice(""), 5000);
   };
 
   const handleSendEmailQuote = () => {
     const text = buildSummaryText();
     const subject = encodeURIComponent(
-      `Elevator Quote & Enquiry — ${inquiry.company || inquiry.name || "New Project"}`
+      `Elevator Quote Request, ${inquiry.company || inquiry.name || "New Project"}`
     );
     window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${encodeURIComponent(
       text
@@ -276,10 +315,10 @@ export default function Home() {
 
   const handleEmergencyWhatsApp = () => {
     const msg = [
-      "URGENT LIFT EMERGENCY DISPATCH",
-      `Site Address / Location: ${emergencyLocation || "Not specified"}`,
+      "URGENT LIFT EMERGENCY SUPPORT",
+      `Site Address / Area: ${emergencyLocation || "Not specified"}`,
       `Issue: ${emergencyFault}`,
-      "Please dispatch the nearest Ohiagwu International technician.",
+      "Please send the nearest Ohiagwu International technician.",
     ].join("\n");
     window.open(
       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`,
@@ -291,7 +330,7 @@ export default function Home() {
   return (
     <main
       id="top"
-      className="bg-white min-h-screen relative font-sans text-neutral-950 overflow-x-hidden"
+      className="bg-white min-h-screen relative font-sans text-[#121923] overflow-x-hidden"
     >
       <BlueprintLoader />
       <ShaftRailNav />
@@ -302,58 +341,60 @@ export default function Home() {
         onOpenVoice={handleOpenLiveCall}
       />
 
-      {/* 2. SERVICES — CLEAN ARCHITECTURAL HAIRLINE GRID */}
+      {/* 2. SERVICES (60% White, 30% Deep Slate, 10% Muted Terracotta) */}
       <section
         id="systems"
-        className="w-full bg-white py-24 md:py-28 px-5 md:px-10 border-b border-neutral-200"
+        className="w-full bg-white py-[64px] md:py-[128px] px-[16px] md:px-[32px] border-b border-slate-200/80"
       >
         <div className="max-w-7xl mx-auto">
-          <div className="max-w-2xl mb-14">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C94F16] font-semibold flex items-center gap-2.5 mb-3">
-              <span className="w-5 h-[1.5px] bg-[#C94F16]" />
-              What We Do
+          <div className="max-w-2xl mb-[32px] md:mb-[64px]">
+            <p className="text-[16px] font-semibold text-[#C4653B] mb-[8px]">
+              Our Services
             </p>
-            <h2 className="font-heading text-3xl sm:text-4xl md:text-[42px] font-bold tracking-tight leading-[1.1] text-neutral-950">
-              End-to-end vertical mobility, engineered in-house.
+            <h2 className="font-heading text-[32px] font-bold tracking-[-0.02em] leading-[1.2] text-[#121923]">
+              Reliable elevator and escalator solutions for Nigerian buildings.
             </h2>
-            <p className="text-sm sm:text-base text-neutral-600 mt-4 leading-relaxed">
-              From factory sourcing and shaft plumbing to 24/7 maintenance, our
-              own technicians own every millimeter of the job.
+            <p className="text-[16px] text-[#475569] mt-[16px] leading-[1.6]">
+              Whether you are building a family duplex, managing a residential
+              estate, or running a commercial plaza, our team supplies,
+              installs, and supports every system with dependable 24/7 care.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-neutral-200">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[16px] md:gap-[32px]">
             {CORE_SERVICES.map((item) => (
               <div
                 key={item.code}
-                className="bg-white border-r border-b border-neutral-200 hover:bg-[#FAF9F7] p-8 transition-colors flex flex-col justify-between"
+                className="bg-[#F6F7F9] hover:bg-white border border-slate-200/80 hover:border-[#C4653B]/50 rounded-[16px] p-[32px] transition-all flex flex-col justify-between shadow-sm hover:shadow-md"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="relative w-10 h-10 opacity-90">
-                      <Image
-                        src={item.icon}
-                        alt={item.title}
-                        fill
-                        sizes="40px"
-                        className="object-contain mix-blend-multiply"
-                      />
+                  <div className="flex items-center justify-between mb-[32px]">
+                    <div className="relative w-[64px] h-[64px] rounded-[16px] bg-white border border-slate-200/70 flex items-center justify-center p-[8px]">
+                      <div className="relative w-[32px] h-[32px]">
+                        <Image
+                          src={item.icon}
+                          alt={item.title}
+                          fill
+                          sizes="32px"
+                          className="object-contain mix-blend-multiply"
+                        />
+                      </div>
                     </div>
-                    <span className="font-mono text-[11px] text-neutral-400">
+                    <span className="text-[16px] font-semibold text-[#475569]/60">
                       {item.code}
                     </span>
                   </div>
 
-                  <h3 className="font-heading text-lg font-bold text-neutral-950 tracking-tight">
+                  <h3 className="font-heading text-[16px] font-bold text-[#121923]">
                     {item.title}
                   </h3>
-                  <p className="text-sm text-neutral-600 mt-2 leading-relaxed">
+                  <p className="text-[16px] text-[#475569] mt-[8px] leading-[1.6]">
                     {item.desc}
                   </p>
                 </div>
 
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#C94F16] font-semibold mt-7 pt-4 border-t border-neutral-100">
-                  {item.specs}
+                <p className="text-[16px] font-semibold text-[#C4653B] mt-[32px] pt-[16px] border-t border-slate-200/80">
+                  {item.tag}
                 </p>
               </div>
             ))}
@@ -361,38 +402,37 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 3. SYSTEMS SHOWCASE — INSTALLATION VS FINISHED */}
+      {/* 3. SYSTEMS SHOWCASE (Soft Off White Canvas, 256px Visual Height) */}
       <section
         id="showcase"
-        className="w-full bg-[#F7F7F5] py-24 md:py-28 px-5 md:px-10 border-b border-neutral-200"
+        className="w-full bg-[#F6F7F9] py-[64px] md:py-[128px] px-[16px] md:px-[32px] border-b border-slate-200/80"
       >
         <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-[16px] mb-[32px] md:mb-[64px]">
             <div className="max-w-xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C94F16] font-semibold flex items-center gap-2.5 mb-3">
-                <span className="w-5 h-[1.5px] bg-[#C94F16]" />
-                Our Systems
+              <p className="text-[16px] font-semibold text-[#C4653B] mb-[8px]">
+                Our Lifts &amp; Escalators
               </p>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-neutral-950">
-                From raw shaft to finished cabin.
+              <h2 className="font-heading text-[32px] font-bold tracking-[-0.02em] leading-[1.2] text-[#121923]">
+                See our installation work and finished cabins.
               </h2>
             </div>
-            <p className="text-sm text-neutral-600 max-w-sm leading-relaxed">
-              Toggle each system to inspect our live shaft installation work
-              alongside the commissioned finish.
+            <p className="text-[16px] text-[#475569] max-w-md leading-[1.6]">
+              Switch between views on each card to see how cleanly our crew
+              builds from the ground up.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-7">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-[32px]">
             {SYSTEMS_SHOWCASE.map((sys) => {
               const mode = cardMode[sys.id] || "commissioned";
               return (
                 <div
                   key={sys.id}
-                  className="bg-white border border-neutral-200 flex flex-col justify-between"
+                  className="bg-white border border-slate-200/80 rounded-[16px] overflow-hidden flex flex-col justify-between shadow-sm"
                 >
                   <div>
-                    <div className="relative h-60 overflow-hidden bg-neutral-900">
+                    <div className="relative h-[256px] overflow-hidden bg-[#121923]">
                       <img
                         src={
                           mode === "installation"
@@ -402,7 +442,7 @@ export default function Home() {
                         alt={sys.title}
                         className="w-full h-full object-cover transition-all duration-500"
                       />
-                      <div className="absolute bottom-3 left-3 right-3 flex bg-black/85 backdrop-blur-sm p-1 font-mono text-[10px]">
+                      <div className="absolute bottom-[16px] left-[16px] right-[16px] flex bg-[#121923]/85 backdrop-blur-sm p-[4px] rounded-[8px] gap-[4px]">
                         <button
                           type="button"
                           onClick={() =>
@@ -411,10 +451,10 @@ export default function Home() {
                               [sys.id]: "installation",
                             }))
                           }
-                          className={`flex-1 py-1.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                          className={`flex-1 py-[8px] rounded-[8px] text-[16px] font-medium transition-colors cursor-pointer ${
                             mode === "installation"
-                              ? "bg-[#C94F16] text-white font-semibold"
-                              : "text-neutral-300 hover:text-white"
+                              ? "bg-[#C4653B] text-white"
+                              : "text-slate-200 hover:text-white"
                           }`}
                         >
                           Installation
@@ -427,36 +467,36 @@ export default function Home() {
                               [sys.id]: "commissioned",
                             }))
                           }
-                          className={`flex-1 py-1.5 uppercase tracking-wider transition-colors cursor-pointer ${
+                          className={`flex-1 py-[8px] rounded-[8px] text-[16px] font-medium transition-colors cursor-pointer ${
                             mode === "commissioned"
-                              ? "bg-white text-black font-semibold"
-                              : "text-neutral-300 hover:text-white"
+                              ? "bg-white text-[#121923]"
+                              : "text-slate-200 hover:text-white"
                           }`}
                         >
-                          Finished Lift
+                          Finished
                         </button>
                       </div>
                     </div>
 
-                    <div className="p-6">
-                      <p className="font-mono text-[10px] tracking-[0.16em] uppercase text-[#C94F16] font-semibold">
-                        {sys.specs}
+                    <div className="p-[32px]">
+                      <p className="text-[16px] font-semibold text-[#C4653B]">
+                        {sys.tag}
                       </p>
-                      <h3 className="font-heading text-lg font-bold text-neutral-950 mt-2">
+                      <h3 className="font-heading text-[16px] font-bold text-[#121923] mt-[8px]">
                         {sys.title}
                       </h3>
-                      <p className="text-sm text-neutral-600 mt-2 leading-relaxed">
+                      <p className="text-[16px] text-[#475569] mt-[8px] leading-[1.6]">
                         {sys.desc}
                       </p>
                     </div>
                   </div>
 
-                  <div className="px-6 pb-6">
+                  <div className="px-[32px] pb-[32px]">
                     <a
                       href="#contact"
-                      className="w-full inline-flex items-center justify-between border-t border-neutral-200 pt-4 text-xs font-semibold text-neutral-950 hover:text-[#C94F16] transition-colors"
+                      className="w-full inline-flex items-center justify-between border-t border-slate-200/80 pt-[16px] text-[16px] font-semibold text-[#121923] hover:text-[#C4653B] transition-colors"
                     >
-                      Request specifications <ArrowUpRight size={15} />
+                      Request a quote <ArrowUpRight size={16} />
                     </a>
                   </div>
                 </div>
@@ -466,68 +506,48 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. INSTALLATION RIGOR (3-STEP VISUAL PROOF) */}
+      {/* 4. HOW WE WORK (Plain, Customer Focused Steps) */}
       <section
         id="rigor"
-        className="w-full bg-white py-24 md:py-28 px-5 md:px-10 border-b border-neutral-200"
+        className="w-full bg-white py-[64px] md:py-[128px] px-[16px] md:px-[32px] border-b border-slate-200/80"
       >
         <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-[16px] mb-[32px] md:mb-[64px]">
             <div className="max-w-xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C94F16] font-semibold flex items-center gap-2.5 mb-3">
-                <span className="w-5 h-[1.5px] bg-[#C94F16]" />
-                Site Standard
+              <p className="text-[16px] font-semibold text-[#C4653B] mb-[8px]">
+                How We Work
               </p>
-              <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-neutral-950">
-                Why our lifts run quiet for decades.
+              <h2 className="font-heading text-[32px] font-bold tracking-[-0.02em] leading-[1.2] text-[#121923]">
+                Why our elevators stay quiet and reliable for years.
               </h2>
             </div>
-            <p className="text-sm text-neutral-600 max-w-sm leading-relaxed">
-              Direct factory sourcing means zero middlemen—and strict shaft
-              plumbing eliminates vibration and premature wear.
+            <p className="text-[16px] text-[#475569] max-w-md leading-[1.6]">
+              Direct factory supply cuts out middlemen, and disciplined
+              installation protects your investment long after handover.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-            {[
-              {
-                step: "01",
-                title: "Shaft & Pit Audit",
-                desc: "Dimensions, headroom, and pit waterproofing verified before a single bracket is bolted.",
-                img: "/east-africa-elevator-guide-rail-installation.webp",
-              },
-              {
-                step: "02",
-                title: "±0.5mm Laser Plumbing",
-                desc: "Steel guide rails aligned with laser instrumentation so every cabin glides without shake.",
-                img: "/east-africa-elevator-shaft-survey.webp",
-              },
-              {
-                step: "03",
-                title: "Full-Load Brake Test",
-                desc: "Motors tuned for stable voltage protection and full safety-gear load tested before handover.",
-                img: "/elevator-maintenance-south-africa.webp",
-              },
-            ].map((stage) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-[32px]">
+            {INSTALL_STEPS.map((stage) => (
               <div
                 key={stage.step}
-                className="border border-neutral-200 bg-white overflow-hidden"
+                className="border border-slate-200/80 rounded-[16px] bg-white overflow-hidden shadow-sm"
               >
-                <div className="relative h-56 overflow-hidden bg-neutral-100">
+                <div className="relative h-[256px] overflow-hidden bg-[#F6F7F9]">
                   <img
                     src={stage.img}
                     alt={stage.title}
                     className="w-full h-full object-cover"
                   />
-                  <span className="absolute top-3 left-3 bg-black/85 text-white px-2.5 py-1 font-mono text-[10px] font-semibold tracking-widest">
-                    STEP {stage.step}
+                  <span className="absolute top-[16px] left-[16px] bg-[#121923]/90 text-white px-[16px] py-[4px] rounded-[8px] text-[16px] font-medium">
+                    {stage.step}
                   </span>
                 </div>
-                <div className="p-6">
-                  <h3 className="font-heading text-base font-bold text-neutral-950">
+                <div className="p-[32px]">
+                  <h3 className="font-heading text-[16px] font-bold text-[#121923]">
                     {stage.title}
                   </h3>
-                  <p className="text-sm text-neutral-600 mt-1.5 leading-relaxed">
+                  <p className="text-[16px] text-[#475569] mt-[8px] leading-[1.6]">
                     {stage.desc}
                   </p>
                 </div>
@@ -537,74 +557,74 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 5. FLOOR 56 — FOUNDER'S STORY */}
+      {/* 5. LEADERSHIP STORY (30% Deep Slate Band) */}
       <section
         id="floor-56"
-        className="w-full bg-[#111111] text-white py-24 md:py-28 px-5 md:px-10"
+        className="w-full bg-[#121923] text-white py-[64px] md:py-[128px] px-[16px] md:px-[32px]"
       >
         <div className="max-w-4xl mx-auto text-center">
-          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#F27D2C] font-semibold mb-6">
-            Floor 56 — Leadership
+          <p className="text-[16px] font-semibold text-[#C4653B] mb-[16px]">
+            Our Leadership
           </p>
-          <blockquote className="font-heading text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight leading-snug text-white">
-            &ldquo;Over 20 years ago, our founder stepped inside factory shafts
-            to master elevator mechanics firsthand. Every installation still
-            answers to that personal standard.&rdquo;
+          <blockquote className="font-heading text-[32px] font-bold tracking-[-0.02em] leading-[1.3] text-white">
+            &ldquo;More than twenty years ago, our founder trained directly
+            inside elevator factories to master every detail with his own hands.
+            Today, every home and commercial lift we deliver still carries that
+            personal guarantee.&rdquo;
           </blockquote>
-          <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-neutral-400 mt-7">
-            Managing Director &amp; CEO — Ohiagwu International Limited
+          <p className="text-[16px] text-slate-300 mt-[32px]">
+            Managing Director &amp; CEO, Ohiagwu International Limited
           </p>
 
-          <div className="mt-9 flex justify-center">
+          <div className="mt-[32px] flex justify-center">
             <button
               type="button"
               onClick={handleFloor56Transition}
-              className="inline-flex items-center gap-2.5 bg-[#C94F16] hover:bg-white text-white hover:text-black px-7 py-3.5 text-xs font-semibold tracking-wide transition-colors cursor-pointer"
+              className="inline-flex items-center gap-[8px] bg-[#C4653B] hover:bg-[#A8522D] text-white px-[32px] py-[16px] rounded-[8px] text-[16px] font-semibold transition-colors cursor-pointer"
             >
-              Read the founder&apos;s story <ArrowUpRight size={14} />
+              Read our founder&apos;s story <ArrowUpRight size={16} />
             </button>
           </div>
         </div>
       </section>
 
-      {/* 6. CLIENT FEEDBACK — LOCATION-FREE, CONCISE */}
-      <section className="w-full overflow-hidden bg-white py-24 border-b border-neutral-200">
-        <div className="max-w-7xl mx-auto px-5 md:px-10 mb-12">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C94F16] font-semibold flex items-center gap-2.5 mb-3">
-            <span className="w-5 h-[1.5px] bg-[#C94F16]" />
+      {/* 6. CLIENT FEEDBACK */}
+      <section className="w-full overflow-hidden bg-white py-[64px] md:py-[128px] border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-[16px] md:px-[32px] mb-[32px] md:mb-[64px]">
+          <p className="text-[16px] font-semibold text-[#C4653B] mb-[8px]">
             Client Feedback
           </p>
-          <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-neutral-950">
-            Trusted by facility teams and developers.
+          <h2 className="font-heading text-[32px] font-bold tracking-[-0.02em] leading-[1.2] text-[#121923]">
+            Trusted by facility managers, architects, and developers.
           </h2>
         </div>
 
         <div className="flex">
           <motion.div
             animate={{ x: ["0%", "-50%"] }}
-            transition={{ ease: "linear", duration: 34, repeat: Infinity }}
-            className="flex gap-6 px-5 whitespace-nowrap"
+            transition={{ ease: "linear", duration: 36, repeat: Infinity }}
+            className="flex gap-[32px] px-[16px] whitespace-nowrap"
           >
             {items.map((review, i) => (
               <div
                 key={`${review.id}-${i}`}
-                className="w-[300px] md:w-[380px] whitespace-normal bg-[#F7F7F5] border border-neutral-200 p-7 flex-shrink-0 flex flex-col justify-between"
+                className="w-[320px] md:w-[384px] whitespace-normal bg-[#F6F7F9] border border-slate-200/80 rounded-[16px] p-[32px] flex-shrink-0 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex gap-1 mb-4 text-[#C94F16]">
+                  <div className="flex gap-[4px] mb-[16px] text-[#C4653B]">
                     {[...Array(5)].map((_, idx) => (
-                      <Star fill="currentColor" key={idx} size={13} />
+                      <Star fill="currentColor" key={idx} size={16} />
                     ))}
                   </div>
-                  <p className="text-neutral-800 text-sm leading-relaxed">
+                  <p className="text-[#121923] text-[16px] leading-[1.6]">
                     &ldquo;{review.text}&rdquo;
                   </p>
                 </div>
-                <div className="border-t border-neutral-200 pt-4 mt-6">
-                  <h4 className="font-heading text-neutral-950 font-bold text-sm">
+                <div className="border-t border-slate-200/80 pt-[16px] mt-[32px]">
+                  <h4 className="font-heading text-[#121923] font-bold text-[16px]">
                     {review.name}
                   </h4>
-                  <span className="font-mono text-neutral-500 text-[10px] tracking-[0.14em] uppercase">
+                  <span className="text-[#475569] text-[16px]">
                     {review.role}
                   </span>
                 </div>
@@ -614,106 +634,163 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 7. START A CONVERSATION — KERUI-STYLE ARCHITECTURAL GRID BAND */}
+      {/* 7. FAQ SECTION (SEO Friendly, Customer Clear) */}
+      <section
+        id="faq"
+        className="w-full bg-[#F6F7F9] py-[64px] md:py-[128px] px-[16px] md:px-[32px] border-b border-slate-200/80"
+      >
+        <div className="max-w-4xl mx-auto">
+          <div className="mb-[32px] md:mb-[64px]">
+            <p className="text-[16px] font-semibold text-[#C4653B] mb-[8px]">
+              Frequently Asked Questions
+            </p>
+            <h2 className="font-heading text-[32px] font-bold tracking-[-0.02em] leading-[1.2] text-[#121923]">
+              Clear answers before you start your project.
+            </h2>
+          </div>
+
+          <div className="space-y-[16px]">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="bg-white border border-slate-200/80 rounded-[16px] overflow-hidden transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full p-[16px] sm:p-[32px] flex items-center justify-between gap-[16px] text-left cursor-pointer"
+                    aria-expanded={isOpen}
+                  >
+                    <span className="font-heading font-bold text-[16px] text-[#121923]">
+                      {item.q}
+                    </span>
+                    <ChevronDown
+                      size={16}
+                      className={`text-[#C4653B] shrink-0 transition-transform duration-300 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.25 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-[16px] sm:px-[32px] pb-[16px] sm:pb-[32px] pt-0 text-[16px] text-[#475569] leading-[1.6]">
+                          {item.a}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 8. START A CONVERSATION (30% Deep Slate with Subtle Grid, 10% Terracotta Accents) */}
       <section
         id="contact"
-        className="w-full bg-[#B54311] text-white py-20 md:py-24 px-5 md:px-10"
+        className="w-full bg-[#121923] text-white py-[64px] md:py-[128px] px-[16px] md:px-[32px]"
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.07) 1px, transparent 1px)",
-          backgroundSize: "48px 48px",
+            "linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px)",
+          backgroundSize: "64px 64px",
         }}
       >
         <div className="max-w-7xl mx-auto">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-white/80 font-semibold flex items-center gap-2.5 mb-4">
-            <span className="w-5 h-[1.5px] bg-white/80" />
+          <p className="text-[16px] font-semibold text-[#C4653B] mb-[8px]">
             Start a Conversation
           </p>
-          <h2 className="font-heading text-3xl sm:text-4xl md:text-5xl font-semibold tracking-tight text-white mb-12">
-            Talk to us about your project
+          <h2 className="font-heading text-[32px] font-bold tracking-[-0.02em] text-white mb-[32px] md:mb-[64px]">
+            Talk to us about your residential or commercial lift project.
           </h2>
 
-          <div className="border-t border-white/25 divide-y divide-white/25">
-            {/* Row 1: Live 24/7 Voice Agent / Engineering Desk */}
+          <div className="border-t border-white/15 divide-y divide-white/15">
             <button
               type="button"
               onClick={handleOpenLiveCall}
-              className="w-full py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left group cursor-pointer"
+              className="w-full py-[32px] flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] text-left group cursor-pointer"
             >
-              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/75 sm:w-56 shrink-0">
-                24/7 Voice Dispatch
+              <span className="text-[16px] text-slate-400 sm:w-[256px] shrink-0">
+                24/7 Live Support
               </span>
-              <span className="font-heading text-xl sm:text-2xl md:text-3xl font-semibold text-white group-hover:translate-x-1 transition-transform flex-1">
-                Speak live with our engineering desk
+              <span className="font-heading text-[16px] sm:text-[32px] font-bold text-white group-hover:text-[#C4653B] transition-colors flex-1">
+                Speak directly with our desk
               </span>
               <ArrowUpRight
-                size={24}
-                className="text-white/80 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"
+                size={32}
+                className="text-[#C4653B] group-hover:translate-x-[4px] group-hover:-translate-y-[4px] transition-transform shrink-0"
               />
             </button>
 
-            {/* Row 2: Business Inquiry Email */}
             <a
               href={`mailto:${CONTACT_EMAIL}`}
-              className="w-full py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left group"
+              className="w-full py-[32px] flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] text-left group"
             >
-              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/75 sm:w-56 shrink-0">
-                Business Inquiry
+              <span className="text-[16px] text-slate-400 sm:w-[256px] shrink-0">
+                Email Enquiry
               </span>
-              <span className="font-heading text-xl sm:text-2xl md:text-3xl font-semibold text-white group-hover:translate-x-1 transition-transform flex-1 break-all">
+              <span className="font-heading text-[16px] sm:text-[32px] font-bold text-white group-hover:text-[#C4653B] transition-colors flex-1 break-all">
                 {CONTACT_EMAIL}
               </span>
               <ArrowUpRight
-                size={24}
-                className="text-white/80 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"
+                size={32}
+                className="text-[#C4653B] group-hover:translate-x-[4px] group-hover:-translate-y-[4px] transition-transform shrink-0"
               />
             </a>
 
-            {/* Row 3: Chat on WhatsApp */}
             <a
               href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
                 "Hello Ohiagwu International, I would like to discuss an elevator or escalator project."
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left group"
+              className="w-full py-[32px] flex flex-col sm:flex-row sm:items-center justify-between gap-[16px] text-left group"
             >
-              <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-white/75 sm:w-56 shrink-0">
+              <span className="text-[16px] text-slate-400 sm:w-[256px] shrink-0">
                 Chat on WhatsApp
               </span>
-              <span className="font-heading text-xl sm:text-2xl md:text-3xl font-semibold text-white group-hover:translate-x-1 transition-transform flex-1">
+              <span className="font-heading text-[16px] sm:text-[32px] font-bold text-white group-hover:text-[#C4653B] transition-colors flex-1">
                 {PHONE_NUMBER}
               </span>
               <ArrowUpRight
-                size={24}
-                className="text-white/80 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"
+                size={32}
+                className="text-[#C4653B] group-hover:translate-x-[4px] group-hover:-translate-y-[4px] transition-transform shrink-0"
               />
             </a>
           </div>
         </div>
       </section>
 
-      {/* 8. STREAMLINED PROJECT INQUIRY FORM (OPTIONAL TECH SPECS) */}
-      <section className="w-full bg-white py-20 md:py-24 px-5 md:px-10">
+      {/* 9. DIRECT QUOTE FORM (60% White, Soft Rounded Card) */}
+      <section className="w-full bg-white py-[64px] md:py-[128px] px-[16px] md:px-[32px]">
         <div className="max-w-4xl mx-auto">
-          <div className="mb-10">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C94F16] font-semibold flex items-center gap-2.5 mb-3">
-              <span className="w-5 h-[1.5px] bg-[#C94F16]" />
-              Project Brief
+          <div className="mb-[32px]">
+            <p className="text-[16px] font-semibold text-[#C4653B] mb-[8px]">
+              Request a Quote
             </p>
-            <h3 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-neutral-950">
-              Send your specifications for a direct quote.
+            <h3 className="font-heading text-[32px] font-bold tracking-[-0.02em] leading-[1.2] text-[#121923]">
+              Share your building details for a clear, direct estimate.
             </h3>
           </div>
 
           <form
             onSubmit={handleSendWhatsAppQuote}
-            className="border border-neutral-200 bg-[#FAF9F7] p-6 md:p-9 space-y-5"
+            className="border border-slate-200/80 bg-[#F6F7F9] rounded-[16px] p-[16px] md:p-[32px] space-y-[16px]"
           >
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
               <div>
-                <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                  Name *
+                <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                  Full Name *
                 </label>
                 <input
                   type="text"
@@ -722,13 +799,13 @@ export default function Home() {
                   onChange={(e) =>
                     setInquiry({ ...inquiry, name: e.target.value })
                   }
-                  placeholder="Full name"
-                  className="w-full bg-white border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                  placeholder="Your name"
+                  className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                 />
               </div>
               <div>
-                <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                  Company / Organization
+                <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                  Company or Estate Name
                 </label>
                 <input
                   type="text"
@@ -736,15 +813,15 @@ export default function Home() {
                   onChange={(e) =>
                     setInquiry({ ...inquiry, company: e.target.value })
                   }
-                  placeholder="Company name"
-                  className="w-full bg-white border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                  placeholder="Optional"
+                  className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
               <div>
-                <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
+                <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
                   Phone or WhatsApp *
                 </label>
                 <input
@@ -755,12 +832,12 @@ export default function Home() {
                     setInquiry({ ...inquiry, phoneOrWhatsapp: e.target.value })
                   }
                   placeholder="+234 800 000 0000"
-                  className="w-full bg-white border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                  className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                 />
               </div>
               <div>
-                <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                  Email *
+                <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                  Email Address *
                 </label>
                 <input
                   type="email"
@@ -770,15 +847,15 @@ export default function Home() {
                     setInquiry({ ...inquiry, email: e.target.value })
                   }
                   placeholder="name@company.com"
-                  className="w-full bg-white border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                  className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
               <div>
-                <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                  System Needed *
+                <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                  What Do You Need? *
                 </label>
                 <select
                   required
@@ -786,30 +863,30 @@ export default function Home() {
                   onChange={(e) =>
                     setInquiry({ ...inquiry, elevatorType: e.target.value })
                   }
-                  className="w-full bg-white border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                  className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                 >
-                  <option value="">Select system</option>
-                  <option value="Passenger Lift">Passenger Lift</option>
-                  <option value="Machine-Room-Less (MRL) Lift">
-                    Machine-Room-Less (MRL) Lift
+                  <option value="">Choose an option</option>
+                  <option value="Residential Home Lift">
+                    Residential Home Lift
                   </option>
-                  <option value="Home / Residential Lift">
-                    Home / Residential Lift
+                  <option value="Commercial Passenger Elevator">
+                    Commercial Passenger Elevator
+                  </option>
+                  <option value="Hospital or Service Lift">
+                    Hospital or Service Lift
                   </option>
                   <option value="Commercial Escalator">
                     Commercial Escalator
                   </option>
-                  <option value="Moving Walkway / Travelator">
-                    Moving Walkway / Travelator
-                  </option>
-                  <option value="AMC / Emergency Repair">
-                    AMC / Emergency Repair
+                  <option value="Moving Walkway">Moving Walkway</option>
+                  <option value="Monthly Maintenance or Repair">
+                    Monthly Maintenance or Repair
                   </option>
                 </select>
               </div>
               <div>
-                <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                  Site Location *
+                <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                  Building Location *
                 </label>
                 <input
                   type="text"
@@ -818,30 +895,30 @@ export default function Home() {
                   onChange={(e) =>
                     setInquiry({ ...inquiry, location: e.target.value })
                   }
-                  placeholder="City & address"
-                  className="w-full bg-white border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                  placeholder="City and state"
+                  className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                 />
               </div>
             </div>
 
-            {/* Optional Collapsible Technical Specs */}
-            <div className="border-t border-neutral-200 pt-4">
+            {/* Optional Extra Building Details */}
+            <div className="border-t border-slate-200/80 pt-[16px]">
               <button
                 type="button"
-                onClick={() => setShowTechSpecs((prev) => !prev)}
-                className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C94F16] hover:text-neutral-950 transition-colors cursor-pointer"
+                onClick={() => setShowExtraDetails((prev) => !prev)}
+                className="inline-flex items-center gap-[8px] text-[16px] font-semibold text-[#C4653B] hover:text-[#121923] transition-colors cursor-pointer"
               >
-                {showTechSpecs ? <Minus size={14} /> : <Plus size={14} />}
-                {showTechSpecs
-                  ? "Hide technical specifications"
-                  : "Add technical specifications (floors, load, speed, timeline)"}
+                {showExtraDetails ? <Minus size={16} /> : <Plus size={16} />}
+                {showExtraDetails
+                  ? "Hide extra building details"
+                  : "Add floor count, passenger size, or timeline (optional)"}
               </button>
 
-              {showTechSpecs && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
+              {showExtraDetails && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[16px] mt-[16px]">
                   <div>
-                    <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                      Quantity
+                    <label className="text-[16px] font-medium text-[#475569] block mb-[8px]">
+                      Units
                     </label>
                     <input
                       type="number"
@@ -850,12 +927,12 @@ export default function Home() {
                       onChange={(e) =>
                         setInquiry({ ...inquiry, quantity: e.target.value })
                       }
-                      className="w-full bg-white border border-neutral-300 px-3 py-2 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                      className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                     />
                   </div>
                   <div>
-                    <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                      Floors / Stops
+                    <label className="text-[16px] font-medium text-[#475569] block mb-[8px]">
+                      Floors
                     </label>
                     <input
                       type="text"
@@ -866,13 +943,13 @@ export default function Home() {
                           floorsAndStops: e.target.value,
                         })
                       }
-                      placeholder="e.g. 6 floors"
-                      className="w-full bg-white border border-neutral-300 px-3 py-2 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                      placeholder="e.g. 4 floors"
+                      className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                     />
                   </div>
                   <div>
-                    <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                      Load Capacity
+                    <label className="text-[16px] font-medium text-[#475569] block mb-[8px]">
+                      Passengers
                     </label>
                     <input
                       type="text"
@@ -880,12 +957,12 @@ export default function Home() {
                       onChange={(e) =>
                         setInquiry({ ...inquiry, load: e.target.value })
                       }
-                      placeholder="e.g. 1000 kg"
-                      className="w-full bg-white border border-neutral-300 px-3 py-2 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                      placeholder="e.g. 8 persons"
+                      className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                     />
                   </div>
                   <div>
-                    <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
+                    <label className="text-[16px] font-medium text-[#475569] block mb-[8px]">
                       Target Date
                     </label>
                     <input
@@ -897,7 +974,7 @@ export default function Home() {
                           targetDelivery: e.target.value,
                         })
                       }
-                      className="w-full bg-white border border-neutral-300 px-3 py-2 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                      className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                     />
                   </div>
                 </div>
@@ -905,39 +982,39 @@ export default function Home() {
             </div>
 
             <div>
-              <label className="font-mono text-[10px] font-semibold text-neutral-600 uppercase tracking-wider block mb-1.5">
-                Project Notes *
+              <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                Tell Us About Your Project *
               </label>
               <textarea
                 required
-                rows={3}
+                rows={4}
                 value={inquiry.requirements}
                 onChange={(e) =>
                   setInquiry({ ...inquiry, requirements: e.target.value })
                 }
-                placeholder="Briefly describe your building, shaft readiness, or maintenance issue."
-                className="w-full bg-white border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16] resize-none"
+                placeholder="Share whether this is a new building, renovation, or an existing lift needing service."
+                className="w-full bg-white border border-slate-300 rounded-[8px] px-[16px] py-[16px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B] resize-none"
               />
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center gap-3">
+            <div className="pt-[16px] flex flex-wrap items-center gap-[16px]">
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 bg-[#C94F16] hover:bg-neutral-950 text-white px-6 py-3 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-[8px] bg-[#C4653B] hover:bg-[#A8522D] text-white px-[32px] py-[16px] rounded-[8px] text-[16px] font-semibold transition-colors cursor-pointer"
               >
-                <MessageCircle size={15} /> Send via WhatsApp
+                <MessageCircle size={16} /> Send via WhatsApp
               </button>
               <button
                 type="button"
                 onClick={handleSendEmailQuote}
-                className="inline-flex items-center gap-2 border border-neutral-900 hover:bg-neutral-950 hover:text-white text-neutral-950 px-6 py-3 text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-[8px] border border-[#121923] hover:bg-[#121923] hover:text-white text-[#121923] px-[32px] py-[16px] rounded-[8px] text-[16px] font-semibold transition-colors cursor-pointer"
               >
-                <Mail size={15} /> Send via Email
+                <Mail size={16} /> Send via Email
               </button>
             </div>
 
             {statusNotice && (
-              <p className="font-mono text-xs text-green-700 font-medium">
+              <p className="text-[16px] text-[#121923] font-medium">
                 {statusNotice}
               </p>
             )}
@@ -945,19 +1022,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 9. FOOTER */}
-      <footer className="w-full py-10 pb-20 md:pb-10 px-6 border-t border-neutral-200 bg-white text-center font-mono text-[11px] text-neutral-500 tracking-[0.16em] uppercase">
-        © 2026 Ohiagwu International Limited. All Rights Reserved.
+      {/* 10. FOOTER */}
+      <footer className="w-full py-[32px] pb-[64px] md:pb-[32px] px-[16px] border-t border-slate-200/80 bg-[#F6F7F9] text-center text-[16px] text-[#475569]">
+        © 2026 Ohiagwu International Limited. All rights reserved.
       </footer>
 
-      {/* 10. KERUI-STYLE CLEAN BOTTOM-RIGHT SPLIT DOCK */}
-      <div className="fixed bottom-0 right-4 md:right-8 z-50 flex shadow-lg border border-neutral-200 bg-white">
+      {/* 11. SOFT ROUNDED STICKY BOTTOM DOCK */}
+      <div className="fixed bottom-[16px] right-[16px] md:right-[32px] z-50 flex shadow-lg rounded-[16px] overflow-hidden border border-slate-200 bg-white">
         <button
           type="button"
           onClick={handleOpenLiveCall}
-          className="bg-white hover:bg-neutral-100 text-neutral-950 px-4 py-3 text-xs font-semibold flex items-center gap-2 border-r border-neutral-200 cursor-pointer"
+          className="bg-white hover:bg-[#F6F7F9] text-[#121923] px-[16px] py-[8px] text-[16px] font-semibold flex items-center gap-[8px] border-r border-slate-200 cursor-pointer"
         >
-          <PhoneCall size={13} className="text-[#C94F16]" /> Call Now
+          <PhoneCall size={16} className="text-[#C4653B]" /> Call Now
         </button>
         <a
           href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
@@ -965,91 +1042,91 @@ export default function Home() {
           )}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="bg-[#C94F16] hover:bg-neutral-950 text-white px-4 py-3 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          className="bg-[#C4653B] hover:bg-[#A8522D] text-white px-[16px] py-[8px] text-[16px] font-semibold flex items-center gap-[8px] transition-colors"
         >
-          WhatsApp <ArrowUpRight size={14} />
+          WhatsApp <ArrowUpRight size={16} />
         </a>
       </div>
 
-      {/* 11. 24/7 EMERGENCY MODAL */}
+      {/* 12. 24/7 EMERGENCY MODAL */}
       <AnimatePresence>
         {isEmergencyOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[90] bg-[#121923]/75 backdrop-blur-sm flex items-center justify-center p-[16px]"
           >
             <motion.div
-              initial={{ y: 20, opacity: 0 }}
+              initial={{ y: 16, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 20, opacity: 0 }}
-              className="w-full max-w-md bg-white border-t-4 border-red-600 p-6 md:p-7 relative shadow-2xl text-neutral-950"
+              exit={{ y: 16, opacity: 0 }}
+              className="w-full max-w-md bg-white rounded-[16px] border-t-[4px] border-red-600 p-[32px] relative shadow-2xl text-[#121923]"
             >
               <button
                 type="button"
                 onClick={() => setIsEmergencyOpen(false)}
-                className="absolute top-5 right-5 text-neutral-400 hover:text-black cursor-pointer"
+                className="absolute top-[16px] right-[16px] text-[#475569] hover:text-[#121923] cursor-pointer"
                 aria-label="Close emergency modal"
               >
-                <X size={20} />
+                <X size={16} />
               </button>
-              <div className="flex items-center gap-2 font-mono text-[11px] font-bold text-red-600 uppercase tracking-widest mb-2">
-                <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
-                🚨 24/7 Fault Dispatch
+              <div className="flex items-center gap-[8px] text-[16px] font-semibold text-red-600 mb-[8px]">
+                <span className="w-[8px] h-[8px] rounded-full bg-red-600 animate-pulse" />
+                24/7 Fault Support
               </div>
-              <h3 className="font-heading text-xl font-bold">
+              <h3 className="font-heading text-[32px] font-bold leading-[1.2]">
                 Report a lift fault
               </h3>
-              <p className="text-xs text-neutral-600 mt-1">
-                Connect live with our dispatch engineer or send your location on
-                WhatsApp.
+              <p className="text-[16px] text-[#475569] mt-[8px] leading-[1.5]">
+                Speak directly with our support desk or send your address on
+                WhatsApp for immediate attention.
               </p>
 
-              <div className="space-y-4 mt-5">
+              <div className="space-y-[16px] mt-[32px]">
                 <div>
-                  <label className="font-mono text-[10px] font-semibold uppercase tracking-widest text-neutral-600 block mb-1.5">
-                    Site Address / Area
+                  <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                    Building Address
                   </label>
                   <input
                     type="text"
                     value={emergencyLocation}
                     onChange={(e) => setEmergencyLocation(e.target.value)}
-                    placeholder="Building name and street"
-                    className="w-full bg-[#FAF9F7] border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                    placeholder="Building name and area"
+                    className="w-full bg-[#F6F7F9] border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                   />
                 </div>
 
                 <div>
-                  <label className="font-mono text-[10px] font-semibold uppercase tracking-widest text-neutral-600 block mb-1.5">
-                    Issue
+                  <label className="text-[16px] font-medium text-[#121923] block mb-[8px]">
+                    What Happened?
                   </label>
                   <select
                     value={emergencyFault}
                     onChange={(e) => setEmergencyFault(e.target.value)}
-                    className="w-full bg-[#FAF9F7] border border-neutral-300 px-3.5 py-2.5 text-sm text-neutral-950 focus:outline-none focus:border-[#C94F16]"
+                    className="w-full bg-[#F6F7F9] border border-slate-300 rounded-[8px] px-[16px] py-[8px] text-[16px] text-[#121923] focus:outline-none focus:border-[#C4653B]"
                   >
-                    <option>Lift Stalled / Urgent Repair</option>
-                    <option>Drive Fault / Error Code</option>
-                    <option>Monthly AMC Servicing</option>
-                    <option>Escalator / Walkway Fault</option>
+                    <option>Lift Stopped or Urgent Repair</option>
+                    <option>Error Code on Display</option>
+                    <option>Monthly Servicing Request</option>
+                    <option>Escalator or Walkway Fault</option>
                   </select>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-[8px] pt-[8px]">
                   <button
                     type="button"
                     onClick={handleOpenLiveCall}
-                    className="bg-neutral-950 hover:bg-[#C94F16] text-white py-3 text-xs font-semibold transition-colors cursor-pointer"
+                    className="bg-[#121923] hover:bg-[#C4653B] text-white py-[16px] px-[16px] rounded-[8px] text-[16px] font-semibold transition-colors cursor-pointer"
                   >
-                    Call Support Live
+                    Call Live
                   </button>
                   <button
                     type="button"
                     onClick={handleEmergencyWhatsApp}
-                    className="bg-[#C94F16] hover:bg-neutral-950 text-white py-3 text-xs font-semibold transition-colors cursor-pointer"
+                    className="bg-[#C4653B] hover:bg-[#A8522D] text-white py-[16px] px-[16px] rounded-[8px] text-[16px] font-semibold transition-colors cursor-pointer"
                   >
-                    WhatsApp Alert ↗
+                    WhatsApp Alert
                   </button>
                 </div>
               </div>
@@ -1058,7 +1135,7 @@ export default function Home() {
         )}
       </AnimatePresence>
 
-      {/* 12. FLOOR 56 STEEL DOOR TRANSITION */}
+      {/* 13. FLOOR 56 STEEL DOOR TRANSITION */}
       <AnimatePresence>
         {isDoorTransitioning && (
           <div className="fixed inset-0 z-[110] flex pointer-events-none">
@@ -1066,19 +1143,19 @@ export default function Home() {
               initial={{ x: "-100%" }}
               animate={{ x: "0%" }}
               transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] as const }}
-              className="w-1/2 h-full bg-black border-r border-[#C94F16]"
+              className="w-1/2 h-full bg-[#121923] border-r border-[#C4653B]"
             />
             <motion.div
               initial={{ x: "100%" }}
               animate={{ x: "0%" }}
               transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] as const }}
-              className="w-1/2 h-full bg-black border-l border-[#C94F16]"
+              className="w-1/2 h-full bg-[#121923] border-l border-[#C4653B]"
             />
           </div>
         )}
       </AnimatePresence>
 
-      {/* 13. LIVEKIT VOICE MODAL */}
+      {/* 14. LIVEKIT VOICE MODAL */}
       <VoiceAgentModal
         isOpen={isVoiceOpen}
         onClose={() => setIsVoiceOpen(false)}
