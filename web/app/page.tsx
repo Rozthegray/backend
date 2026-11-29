@@ -103,7 +103,7 @@ const SYSTEMS_SHOWCASE = [
     code: "SYS-03",
     title: "Moving Walkways & Travelators",
     specs: "0°–12° • ANTI-SLIP PALLETS",
-    desc: "Steady, trolley-friendly walkways built for supermarkets and transit hubs.",
+    desc: "Steady, trolley-friendly walkways built for supermarkets and transit  hubs.",
     installImg: "/start-3.jpg",
     finishedImg: "/finish-3.jpg",
   },
