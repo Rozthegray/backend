@@ -86,8 +86,8 @@ const SYSTEMS_SHOWCASE = [
     title: "Mid & Low-Rise Passenger Lifts",
     specs: "630–1600KG • 1.0–2.5 M/S",
     desc: "Silent cabins tailored for apartments, corporate offices, hospitals, and hotels.",
-    installImg: "/guide-rail.jpg",
-    finishedImg: "/guide-open.jpg",
+    installImg: "/gallery-03.jpg",
+    finishedImg: "/gallery-01.jpg",
   },
   {
     id: "commercial-escalators",
@@ -95,8 +95,8 @@ const SYSTEMS_SHOWCASE = [
     title: "Commercial Escalators",
     specs: "30° / 35° • 800–1000MM STEP",
     desc: "Continuous-duty escalators with full safety sensors and reinforced steel trusses.",
-    installImg: "/shaft-survey.jpg",
-    finishedImg: "/open-survey.jpg",
+    installImg: "/start-2.jpg",
+    finishedImg: "/finish-2.jpg",
   },
   {
     id: "moving-walkways",
@@ -104,8 +104,8 @@ const SYSTEMS_SHOWCASE = [
     title: "Moving Walkways & Travelators",
     specs: "0°–12° • ANTI-SLIP PALLETS",
     desc: "Steady, trolley-friendly walkways built for supermarkets and transit hubs.",
-    installImg: "/shaft-pov.webp",
-    finishedImg: "/pov-open.webp",
+    installImg: "/start-3.jpg",
+    finishedImg: "/finish-3.jpg",
   },
 ];
 
