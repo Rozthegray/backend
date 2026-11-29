@@ -64,7 +64,7 @@ class ElevatorXAgent(Agent):
                 scheduled_date=scheduled_date or None,
             )
         except Exception as e:
-            print(f"[DB ERROR] {e}")
+            print(f"[DB ERROR] {e}", flush=True)
             db_result = {
                 "lead_id": "PENDING",
                 "assigned_staff": "Lead Dispatch Pool",
@@ -99,25 +99,41 @@ class ElevatorXAgent(Agent):
         )
 
 
+def get_noise_cancellation():
+    mode = os.getenv("NOISE_MODE", "nc").strip().lower()
+    if mode == "off":
+        return None
+    if mode == "bvc":
+        return noise_cancellation.BVC()
+    # Default: NC strips generators/fans/traffic without rejecting laptop mics
+    return noise_cancellation.NC()
+
+
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
+
+    @ctx.room.on("track_subscribed")
+    def on_track_subscribed(track, publication, participant):
+        print(
+            f"[MIC TRACK] Subscribed to {participant.identity} ({track.kind})",
+            flush=True,
+        )
 
     realtime_model = google.realtime.RealtimeModel(
         model=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"),
         api_key=os.getenv("GOOGLE_API_KEY"),
         voice="Aoede",
         api_version=os.getenv("GOOGLE_GENAI_API_VERSION", "v1beta"),
-        # Low start sensitivity ignores background pops; high end sensitivity closes turns cleanly
+        input_audio_transcription=types.AudioTranscriptionConfig(),
         realtime_input_config=types.RealtimeInputConfig(
             automatic_activity_detection=types.AutomaticActivityDetection(
                 disabled=False,
-                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
+                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
                 end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
                 prefix_padding_ms=200,
-                silence_duration_ms=600,
+                silence_duration_ms=700,
             )
         ),
-        # Survives WebSocket blips and keeps long calls fast
         session_resumption=types.SessionResumptionConfig(),
         context_window_compression=types.ContextWindowCompressionConfig(
             sliding_window=types.SlidingWindow()
@@ -128,22 +144,40 @@ async def entrypoint(ctx: JobContext):
         llm=realtime_model,
     )
 
+    @session.on("user_state_changed")
+    def on_user_state(ev):
+        print(f"[USER STATE] {ev.old_state} -> {ev.new_state}", flush=True)
+
+    @session.on("agent_state_changed")
+    def on_agent_state(ev):
+        print(f"[AGENT STATE] {ev.old_state} -> {ev.new_state}", flush=True)
+
+    @session.on("user_input_transcribed")
+    def on_user_transcript(ev):
+        print(f"[USER SAID] (final={ev.is_final}) {ev.transcript}", flush=True)
+
+    @session.on("error")
+    def on_error(ev):
+        print(f"[SESSION ERROR] {ev.error}", flush=True)
+
+    nc = get_noise_cancellation()
+    audio_input = (
+        room_io.AudioInputOptions(noise_cancellation=nc)
+        if nc is not None
+        else room_io.AudioInputOptions()
+    )
+
     await session.start(
         room=ctx.room,
         agent=ElevatorXAgent(ctx.room),
         room_options=room_io.RoomOptions(
-            # Keep the agent session alive across brief mobile/Wi-Fi disconnects
             close_on_disconnect=False,
-            audio_input=room_io.AudioInputOptions(
-                # BVC removes generators, traffic, fans, AND nearby background voices
-                noise_cancellation=noise_cancellation.BVC(),
-            ),
+            audio_input=audio_input,
         ),
     )
 
     await session.generate_reply(
-        instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote.",
-        allow_interruptions=False,
+        instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote."
     )
 
 
