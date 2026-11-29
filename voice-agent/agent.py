@@ -6,13 +6,14 @@ from livekit.agents import (
     Agent,
     AgentSession,
     JobContext,
+    JobProcess,
     RunContext,
     WorkerOptions,
     cli,
     function_tool,
     room_io,
 )
-from livekit.plugins import google, noise_cancellation
+from livekit.plugins import google, noise_cancellation, silero
 from prompts import SYSTEM_INSTRUCTION
 from db import save_handoff_lead
 from notify import notify_human_team
@@ -99,13 +100,23 @@ class ElevatorXAgent(Agent):
         )
 
 
+def prewarm(proc: JobProcess):
+    # Preload Silero VAD once per worker process for zero per-call load delay
+    proc.userdata["vad"] = silero.VAD.load(
+        min_speech_duration=0.15,
+        min_silence_duration=0.55,
+        prefix_padding_duration=0.2,
+        activation_threshold=0.38,
+    )
+
+
 def get_noise_cancellation():
     mode = os.getenv("NOISE_MODE", "nc").strip().lower()
     if mode == "off":
         return None
     if mode == "bvc":
         return noise_cancellation.BVC()
-    # Default: NC strips generators/fans/traffic without rejecting laptop mics
+    # Default: NC strips generators, fans, and traffic without clipping distant mics
     return noise_cancellation.NC()
 
 
@@ -119,6 +130,20 @@ async def entrypoint(ctx: JobContext):
             flush=True,
         )
 
+    turn_mode = os.getenv("TURN_MODE", "vad").strip().lower()
+    use_silero_vad = turn_mode != "gemini"
+
+    if use_silero_vad:
+        aad_config = types.AutomaticActivityDetection(disabled=True)
+    else:
+        aad_config = types.AutomaticActivityDetection(
+            disabled=False,
+            start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
+            end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
+            prefix_padding_ms=200,
+            silence_duration_ms=600,
+        )
+
     realtime_model = google.realtime.RealtimeModel(
         model=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"),
         api_key=os.getenv("GOOGLE_API_KEY"),
@@ -126,13 +151,7 @@ async def entrypoint(ctx: JobContext):
         api_version=os.getenv("GOOGLE_GENAI_API_VERSION", "v1beta"),
         input_audio_transcription=types.AudioTranscriptionConfig(),
         realtime_input_config=types.RealtimeInputConfig(
-            automatic_activity_detection=types.AutomaticActivityDetection(
-                disabled=False,
-                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
-                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
-                prefix_padding_ms=200,
-                silence_duration_ms=700,
-            )
+            automatic_activity_detection=aad_config
         ),
         session_resumption=types.SessionResumptionConfig(),
         context_window_compression=types.ContextWindowCompressionConfig(
@@ -140,9 +159,23 @@ async def entrypoint(ctx: JobContext):
         ),
     )
 
-    session = AgentSession(
-        llm=realtime_model,
-    )
+    if use_silero_vad:
+        vad = ctx.proc.userdata.get("vad") or silero.VAD.load(
+            min_speech_duration=0.15,
+            min_silence_duration=0.55,
+            prefix_padding_duration=0.2,
+            activation_threshold=0.38,
+        )
+        session = AgentSession(
+            llm=realtime_model,
+            vad=vad,
+            turn_detection="vad",
+            min_endpointing_delay=0.45,
+        )
+    else:
+        session = AgentSession(
+            llm=realtime_model,
+        )
 
     @session.on("user_state_changed")
     def on_user_state(ev):
@@ -185,6 +218,7 @@ if __name__ == "__main__":
     cli.run_app(
         WorkerOptions(
             entrypoint_fnc=entrypoint,
-            num_idle_processes=1,
+            prewarm_fnc=prewarm,
+            num_idle_processes=int(os.getenv("NUM_IDLE_PROCESSES", "2")),
         )
     )
