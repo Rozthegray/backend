@@ -2,66 +2,65 @@
 
 import React, { useState } from "react";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import {
-  ArrowUpRight,
-  AlertTriangle,
-  PhoneCall,
-  Siren,
-} from "lucide-react";
+import { ChevronRight, PhoneCall, ArrowUpRight } from "lucide-react";
 
 const LOGO_SRC = "/unnamed-removebg-preview.png";
-
-const MARQUEE_BRAND = "OHIAGWU INTERNATIONAL";
-const MARQUEE_COPY =
-  "Direct factory supply • Millimeter-accurate installation • 24/7 emergency & AMC support";
+const HERO_VISUAL_SRC = "/shaft-hero.jpeg";
 
 interface SplitShaftHeroProps {
   onOpenEmergency: () => void;
   onOpenVoice: () => void;
 }
 
+const SPOTLIGHT_CONTENT = {
+  fault: {
+    title: "24/7 Fault & Emergency Rescue",
+    desc: "Rapid technician dispatch, drive fault diagnostics, and genuine OEM parts — on standby around the clock.",
+  },
+  install: {
+    title: "Factory-Direct Installations",
+    desc: "Passenger lifts, escalators, and home elevators supplied direct and laser-aligned to ±0.5mm.",
+  },
+  engineer: {
+    title: "Certified Lift Engineers",
+    desc: "Speak live with our technical desk for instant quotes, shaft requirements, or monthly AMC servicing.",
+  },
+} as const;
+
+type SpotlightKey = keyof typeof SPOTLIGHT_CONTENT;
+
 export function SplitShaftHero({
   onOpenEmergency,
   onOpenVoice,
 }: SplitShaftHeroProps) {
-  const [activeTab, setActiveTab] = useState<"emergency" | "install">(
-    "emergency"
-  );
-
-  const renderMarqueeItem = (hidden = false) => (
-    <span
-      aria-hidden={hidden || undefined}
-      className="flex items-center gap-3 pr-10 text-[11px] sm:text-xs whitespace-nowrap"
-    >
-      <span className="font-mono font-bold uppercase tracking-[0.18em] text-[#F27D2C]">
-        {MARQUEE_BRAND}
-      </span>
-      <span className="text-white/30 font-mono">—</span>
-      <span className="font-normal text-neutral-200">{MARQUEE_COPY}</span>
-      <span className="text-[#C94F16] font-mono">///</span>
-    </span>
-  );
+  const [activeKey, setActiveKey] = useState<SpotlightKey>("engineer");
+  const spotlight = SPOTLIGHT_CONTENT[activeKey];
 
   return (
-    <section className="relative w-full min-h-[100svh] bg-black text-white flex flex-col overflow-hidden pt-16 md:pt-20">
-      {/* Clean Single Fixed Navbar */}
-      <header className="fixed top-0 left-0 right-0 z-50 h-16 md:h-20 bg-black/95 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-5 md:px-10 h-full flex items-center justify-between">
+    <section
+      className="relative w-full min-h-[100svh] bg-[#F6F7F9] text-[#121923] flex flex-col justify-between overflow-hidden"
+      style={{
+        backgroundImage:
+          "repeating-linear-gradient(125deg, rgba(18,25,35,0.025) 0px, rgba(18,25,35,0.025) 1px, transparent 1px, transparent 16px)",
+      }}
+    >
+      {/* 30% Secondary Fixed Navbar (64px height) — Keeps White-Text Logo Crisp */}
+      <header className="fixed top-0 left-0 right-0 z-50 h-[64px] bg-[#121923]/95 backdrop-blur-md border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-[16px] md:px-[32px] h-full flex items-center justify-between gap-[16px]">
           <a href="#top" className="flex items-center shrink-0">
-            <div className="relative h-10 w-32 sm:h-12 sm:w-40 md:h-14 md:w-44 shrink-0">
+            <div className="relative h-[32px] w-[128px] shrink-0">
               <Image
                 src={LOGO_SRC}
                 alt="Ohiagwu International — Elevator X"
                 fill
-                sizes="(max-width: 640px) 128px, (max-width: 768px) 160px, 176px"
+                sizes="128px"
                 priority
                 className="object-contain object-left"
               />
             </div>
           </a>
 
-          <nav className="hidden lg:flex items-center gap-8 text-[13px] font-medium text-neutral-300">
+          <nav className="hidden lg:flex items-center gap-[32px] text-[16px] font-medium text-neutral-300">
             <a href="#systems" className="hover:text-white transition-colors">
               Services
             </a>
@@ -74,188 +73,117 @@ export function SplitShaftHero({
             <a href="#floor-56" className="hover:text-white transition-colors">
               Founder
             </a>
-            <a href="#contact" className="hover:text-white transition-colors">
-              Contact
-            </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-[8px]">
             <button
               type="button"
               onClick={onOpenVoice}
-              className="hidden sm:inline-flex items-center gap-1.5 text-neutral-200 hover:text-white px-3 py-2 text-xs font-medium transition-colors cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-[8px] text-neutral-200 hover:text-white px-[16px] py-[8px] text-[16px] font-medium transition-colors cursor-pointer"
             >
-              <PhoneCall size={13} className="text-[#F27D2C]" />
-              24/7 Support
+              <PhoneCall size={16} className="text-[#C4653B]" />
+              24/7 Call
             </button>
             <a
               href="#contact"
-              className="inline-flex items-center gap-1.5 bg-[#C94F16] hover:bg-white text-white hover:text-black px-4 py-2 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-[4px] bg-[#C4653B] hover:bg-[#A8522D] text-white px-[16px] py-[8px] rounded-[8px] text-[16px] font-semibold transition-colors"
             >
-              Get a quote <ArrowUpRight size={14} />
+              Quote <ArrowUpRight size={16} />
             </a>
           </div>
         </div>
       </header>
 
-      {/* Background Image */}
-      <img
-        src="/shaft-hero.jpeg"
-        alt="Engineering crew installing elevator guide rails"
-        className="absolute inset-0 z-0 w-full h-full object-cover object-top md:object-center pointer-events-none select-none"
-      />
+      {/* Main Centered Hero Content (Strict 4 / 8 / 16 / 32 / 64 / 128 Scale) */}
+      <div className="relative z-10 w-full max-w-3xl mx-auto px-[16px] sm:px-[32px] pt-[128px] pb-[64px] flex-1 flex flex-col items-center justify-center text-center">
+        {/* Primary 3-Word Headline (32px mobile -> 64px desktop) */}
+        <h1 className="font-heading font-extrabold text-[32px] md:text-[64px] leading-[1.1] tracking-[-0.03em] text-[#121923]">
+          Supply. Install. Maintain.
+        </h1>
 
-      {/* Dark Overlay (0.6 opacity) */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 z-10 bg-black/60 pointer-events-none"
-      />
+        {/* Brand Line (32px) — 10% Muted Terracotta Accent */}
+        <p className="font-heading font-bold text-[32px] leading-[1.2] tracking-[-0.02em] text-[#121923] mt-[8px]">
+          Think <span className="text-[#C4653B]">Elevator X</span>
+        </p>
 
-      {/* Flush Marquee Directly Below Navbar (0.71 Opacity) */}
-      <div className="relative z-20 w-full overflow-hidden bg-black/[0.71] backdrop-blur-sm border-b border-white/10 py-2">
-        <motion.div
-          className="flex w-max whitespace-nowrap"
-          animate={{ x: ["0%", "-50%"] }}
-          transition={{ ease: "linear", duration: 24, repeat: Infinity }}
-        >
-          {renderMarqueeItem(false)}
-          {renderMarqueeItem(true)}
-        </motion.div>
-      </div>
+        {/* Direct Elevator Value Prop (16px) */}
+        <p className="mt-[16px] max-w-xl text-[16px] leading-[1.6] font-medium text-[#475569]">
+          Factory-direct passenger lifts, precision installations, and 24/7
+          emergency maintenance — all from one engineering team.
+        </p>
 
-      {/* Main Hero Area */}
-      <div className="relative z-20 max-w-6xl mx-auto w-full px-5 md:px-10 pt-16 sm:pt-20 md:pt-12 pb-20 md:pb-12 flex-1 flex flex-col justify-end md:justify-center">
-        <div className="max-w-2xl text-left mb-6 md:mb-8">
-          <h1 className="font-heading font-bold text-3xl sm:text-4xl lg:text-5xl tracking-[-0.025em] leading-[1.08] text-white">
-            Elevators &amp; Escalators Built to Work.{" "}
-            <span className="text-[#F27D2C]">No Excuses.</span>
-          </h1>
-          <p className="mt-3 text-sm sm:text-base text-neutral-200 max-w-lg leading-relaxed font-normal">
-            Factory-direct supply, precision installation, and 24/7 maintenance
-            backed by in-house engineers.
-          </p>
-        </div>
-
-        {/* Mobile Tab Switcher */}
-        <div className="grid grid-cols-2 md:hidden mb-2.5 bg-black/75 backdrop-blur-md p-1 border border-white/15">
+        {/* Centered Vertical Action List with 32px Circular Chevron Buttons */}
+        <div className="mt-[32px] flex flex-col items-center gap-[16px] w-full max-w-sm">
+          {/* Action 1: Emergency & Fault */}
           <button
             type="button"
-            onClick={() => setActiveTab("emergency")}
-            className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-              activeTab === "emergency"
-                ? "bg-white text-black"
-                : "text-neutral-300"
-            }`}
+            onMouseEnter={() => setActiveKey("fault")}
+            onClick={onOpenEmergency}
+            className="group w-full flex items-center justify-between px-[16px] py-[8px] rounded-[16px] hover:bg-white/80 transition-colors cursor-pointer"
           >
-            <span className="relative flex h-2 w-2 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-80" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600" />
+            <span className="flex items-center gap-[8px] font-heading font-semibold text-[16px] text-[#121923] group-hover:text-[#C4653B] transition-colors">
+              <span className="relative flex h-[8px] w-[8px] shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+                <span className="relative inline-flex rounded-full h-[8px] w-[8px] bg-red-600" />
+              </span>
+              Report Fault / Emergency
             </span>
-            <span>🚨 Fault &amp; AMC</span>
+            <span className="w-[32px] h-[32px] rounded-full bg-white border border-[#121923]/10 shadow-sm flex items-center justify-center text-[#121923] group-hover:bg-[#C4653B] group-hover:text-white group-hover:border-[#C4653B] transition-all shrink-0">
+              <ChevronRight size={16} />
+            </span>
           </button>
 
+          {/* Action 2: Book Installation / Quote */}
+          <a
+            href="#contact"
+            onMouseEnter={() => setActiveKey("install")}
+            className="group w-full flex items-center justify-between px-[16px] py-[8px] rounded-[16px] hover:bg-white/80 transition-colors"
+          >
+            <span className="font-heading font-semibold text-[16px] text-[#121923] group-hover:text-[#C4653B] transition-colors">
+              Book Lift Installation
+            </span>
+            <span className="w-[32px] h-[32px] rounded-full bg-white border border-[#121923]/10 shadow-sm flex items-center justify-center text-[#121923] group-hover:bg-[#C4653B] group-hover:text-white group-hover:border-[#C4653B] transition-all shrink-0">
+              <ChevronRight size={16} />
+            </span>
+          </a>
+
+          {/* Action 3: Talk to AI / Dispatch Engineer */}
           <button
             type="button"
-            onClick={() => setActiveTab("install")}
-            className={`py-2.5 px-2 text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer ${
-              activeTab === "install"
-                ? "bg-[#C94F16] text-white"
-                : "text-neutral-300"
-            }`}
+            onMouseEnter={() => setActiveKey("engineer")}
+            onClick={onOpenVoice}
+            className="group w-full flex items-center justify-between px-[16px] py-[8px] rounded-[16px] hover:bg-white/80 transition-colors cursor-pointer"
           >
-            Install &amp; Quote
+            <span className="font-heading font-semibold text-[16px] text-[#121923] group-hover:text-[#C4653B] transition-colors">
+              Speak with an Engineer
+            </span>
+            <span className="w-[32px] h-[32px] rounded-full bg-white border border-[#121923]/10 shadow-sm flex items-center justify-center text-[#121923] group-hover:bg-[#C4653B] group-hover:text-white group-hover:border-[#C4653B] transition-all shrink-0">
+              <ChevronRight size={16} />
+            </span>
           </button>
         </div>
 
-        {/* Two Equal-Size Cards (Tabbed on Mobile, Side-by-Side on Desktop) */}
-        <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 md:auto-rows-fr gap-4">
-          {/* BOX 01 (White): Red Alarm Only */}
-          <div
-            className={`${
-              activeTab === "emergency" ? "flex" : "hidden md:flex"
-            } h-full bg-white text-neutral-950 p-5 sm:p-6 shadow-2xl flex-col justify-between text-left`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-[10px] font-semibold tracking-[0.16em] uppercase text-neutral-500 flex items-center gap-2">
-                  <span className="relative flex h-2 w-2 shrink-0">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-80" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-red-600" />
-                  </span>
-                  <span role="img" aria-label="Emergency alarm">
-                    🚨
-                  </span>
-                  <span>24/7 Quick Response</span>
-                </p>
-
-                <Siren
-                  size={16}
-                  className="text-red-600 animate-pulse shrink-0"
-                />
-              </div>
-
-              <h2 className="font-heading font-bold text-lg sm:text-xl mt-2.5 text-neutral-950 tracking-tight">
-                Emergency, Fault &amp; Maintenance
-              </h2>
-              <p className="text-xs sm:text-sm text-neutral-600 mt-1.5 leading-relaxed">
-                Immediate rapid response for stuck lifts, drive faults, urgent
-                breakdown repairs with genuine parts, and reliable monthly AMC
-                servicing.
-              </p>
+        {/* Bottom Spotlight Arch Card (128px Focal Image + Muted Terracotta Outline) */}
+        <div className="mt-[64px] w-full max-w-md pt-[64px]">
+          <div className="relative bg-white rounded-[32px] border border-[#C4653B]/45 shadow-[0_8px_32px_rgba(18,25,35,0.06)] px-[32px] pt-[64px] pb-[32px]">
+            {/* 128px Circular Visual Anchored at Top Center */}
+            <div className="absolute -top-[64px] left-1/2 -translate-x-1/2 w-[128px] h-[128px] rounded-full overflow-hidden border-[4px] border-white ring-1 ring-[#C4653B]/45 shadow-md bg-[#121923]">
+              <Image
+                src={HERO_VISUAL_SRC}
+                alt="Ohiagwu International lift engineer in elevator shaft"
+                fill
+                sizes="128px"
+                priority
+                className="object-cover object-top"
+              />
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onOpenVoice}
-                className="inline-flex items-center gap-1.5 bg-neutral-950 hover:bg-[#C94F16] text-white px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <PhoneCall size={13} /> Call Dispatch
-              </button>
-              <button
-                type="button"
-                onClick={onOpenEmergency}
-                className="inline-flex items-center gap-1.5 border border-neutral-300 hover:border-neutral-950 text-neutral-900 px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <AlertTriangle size={13} /> Report Fault
-              </button>
-            </div>
-          </div>
-
-          {/* BOX 02 (Orange): Installation & Supply */}
-          <div
-            className={`${
-              activeTab === "install" ? "flex" : "hidden md:flex"
-            } h-full bg-[#C94F16] text-white p-5 sm:p-6 shadow-2xl flex-col justify-between text-left`}
-          >
-            <div>
-              <p className="font-mono text-[10px] font-semibold tracking-[0.16em] uppercase text-white/80">
-                Installation &amp; Supply
-              </p>
-              <h2 className="font-heading font-bold text-lg sm:text-xl mt-2.5 text-white tracking-tight">
-                New Lifts &amp; Project Quotes
-              </h2>
-              <p className="text-xs sm:text-sm text-white/90 mt-1.5 leading-relaxed">
-                Passenger lifts, escalators, and travelators for new buildings,
-                malls, hotels, and renovations—supplied direct from factory.
-              </p>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2.5">
-              <a
-                href="#contact"
-                className="inline-flex items-center gap-1.5 bg-white hover:bg-neutral-950 text-neutral-950 hover:text-white px-4 py-2.5 text-xs font-semibold transition-colors"
-              >
-                Get a Quote <ArrowUpRight size={14} />
-              </a>
-              <button
-                type="button"
-                onClick={onOpenVoice}
-                className="inline-flex items-center gap-1.5 border border-white/45 hover:bg-white hover:text-neutral-950 text-white px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer"
-              >
-                <PhoneCall size={13} /> Speak to Engineer
-              </button>
-            </div>
+            <h2 className="font-heading font-bold text-[16px] sm:text-[32px] leading-[1.2] text-[#121923] mt-[16px]">
+              {spotlight.title}
+            </h2>
+            <p className="mt-[8px] text-[16px] leading-[1.5] text-[#475569]">
+              {spotlight.desc}
+            </p>
           </div>
         </div>
       </div>
