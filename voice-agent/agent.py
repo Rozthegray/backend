@@ -107,14 +107,14 @@ async def entrypoint(ctx: JobContext):
         api_key=os.getenv("GOOGLE_API_KEY"),
         voice="Aoede",
         api_version=os.getenv("GOOGLE_GENAI_API_VERSION", "v1beta"),
-        # Patient VAD: ignores background pops and lets callers pause without being cut off
+        # Low start sensitivity ignores background pops; high end sensitivity closes turns cleanly
         realtime_input_config=types.RealtimeInputConfig(
             automatic_activity_detection=types.AutomaticActivityDetection(
                 disabled=False,
                 start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
-                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_LOW,
-                prefix_padding_ms=300,
-                silence_duration_ms=1100,
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
+                prefix_padding_ms=200,
+                silence_duration_ms=600,
             )
         ),
         # Survives WebSocket blips and keeps long calls fast
@@ -126,10 +126,6 @@ async def entrypoint(ctx: JobContext):
 
     session = AgentSession(
         llm=realtime_model,
-        # Require sustained human speech before barging in so external noise never derails the agent
-        allow_interruptions=True,
-        min_interruption_duration=0.65,
-        false_interruption_timeout=1.5,
     )
 
     await session.start(
@@ -146,7 +142,8 @@ async def entrypoint(ctx: JobContext):
     )
 
     await session.generate_reply(
-        instructions="Greet the caller warmly in a polite Nigerian business tone as Elevator X by Ohiagwu International Limited, and ask whether this is for a home or business building and what elevator or escalator they need."
+        instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote.",
+        allow_interruptions=False,
     )
 
 
