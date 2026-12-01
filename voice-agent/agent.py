@@ -2,7 +2,6 @@ import os
 import json
 import uuid
 import threading
-import psutil
 from dotenv import load_dotenv
 from google.genai import types
 from livekit.agents import (
@@ -176,13 +175,6 @@ class ElevatorXAgent(Agent):
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
 
-    rss_mb = psutil.Process().memory_info().rss / (1024 * 1024)
-    print(
-        f"[JOB START] room={ctx.room.name} turn={os.getenv('TURN_MODE', 'vad')} "
-        f"noise={os.getenv('NOISE_MODE', 'off')} ram={rss_mb:.1f}MB",
-        flush=True,
-    )
-
     @ctx.room.on("track_subscribed")
     def on_track_subscribed(track, publication, participant):
         print(
@@ -207,9 +199,10 @@ async def entrypoint(ctx: JobContext):
             silence_duration_ms=700,
         )
 
+    api_key = (os.getenv("GOOGLE_API_KEY") or "").strip()
     realtime_model = google.realtime.RealtimeModel(
         model=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"),
-        api_key=os.getenv("GOOGLE_API_KEY"),
+        api_key=api_key,
         voice="Aoede",
         api_version=os.getenv("GOOGLE_GENAI_API_VERSION", "v1beta"),
         input_audio_transcription=types.AudioTranscriptionConfig(),
