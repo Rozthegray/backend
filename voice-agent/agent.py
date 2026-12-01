@@ -2,6 +2,7 @@ import os
 import json
 import uuid
 import threading
+import psutil
 from dotenv import load_dotenv
 from google.genai import types
 from livekit.agents import (
@@ -15,7 +16,7 @@ from livekit.agents import (
     function_tool,
     room_io,
 )
-from livekit.plugins import google, noise_cancellation
+from livekit.plugins import google
 from prompts import SYSTEM_INSTRUCTION
 
 try:
@@ -80,20 +81,22 @@ def get_shared_vad():
 
 
 def get_noise_cancellation():
-    # Default to BVC: strips BOTH ambient noise (fan/wind/bike) AND nearby people talking
-    mode = os.getenv("NOISE_MODE", "bvc").strip().lower()
+    # Default to "off" on 512 MiB Render Free; set NOISE_MODE=bvc on 1GB+ hosts
+    mode = os.getenv("NOISE_MODE", "off").strip().lower()
     if mode == "off":
         return None
+    from livekit.plugins import noise_cancellation
+
     if mode == "nc":
         return noise_cancellation.NC()
     return noise_cancellation.BVC()
 
 
 def compute_load(worker) -> float:
-    """Route load by active call count instead of Render's 0.1 shared vCPU spikes."""
-    max_calls = max(1, int(os.getenv("MAX_CONCURRENT_CALLS", "3")))
+    """Avoid falsely marking the worker unavailable on a single active call."""
+    max_calls = max(1, int(os.getenv("MAX_CONCURRENT_CALLS", "20")))
     active = len(getattr(worker, "active_jobs", ()))
-    return min(active / max_calls, 1.0)
+    return min(active / max_calls, 0.5)
 
 
 class ElevatorXAgent(Agent):
@@ -172,6 +175,13 @@ class ElevatorXAgent(Agent):
 
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
+
+    rss_mb = psutil.Process().memory_info().rss / (1024 * 1024)
+    print(
+        f"[JOB START] room={ctx.room.name} turn={os.getenv('TURN_MODE', 'vad')} "
+        f"noise={os.getenv('NOISE_MODE', 'off')} ram={rss_mb:.1f}MB",
+        flush=True,
+    )
 
     @ctx.room.on("track_subscribed")
     def on_track_subscribed(track, publication, participant):
@@ -277,7 +287,7 @@ if __name__ == "__main__":
             num_idle_processes=0,
             initialize_process_timeout=60.0,
             load_fnc=compute_load,
-            load_threshold=0.9,
+            load_threshold=0.95,
             host="0.0.0.0",
             port=int(os.getenv("PORT", "8081")),
         )
