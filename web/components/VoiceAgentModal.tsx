@@ -48,9 +48,10 @@ const LOW_LATENCY_ROOM_OPTIONS: RoomOptions = {
   adaptiveStream: true,
   dynacast: true,
   audioCaptureDefaults: {
+    // Keep AEC on to block speakerphone echo; let server-side LiveKit BVC isolate speech from fans, wind, bikes, and chatter
     echoCancellation: true,
-    noiseSuppression: true,
-    autoGainControl: true,
+    noiseSuppression: false,
+    autoGainControl: false,
     channelCount: 1,
   },
   publishDefaults: {
@@ -208,7 +209,6 @@ function useMicLevel(
           sumSquares += normalized * normalized;
         }
         const rms = Math.sqrt(sumSquares / dataArray.length);
-        // Amplify subtle speech so distant mics still light the meter clearly
         setLevel(Math.min(1, rms * 5.5));
       }
       rafId = requestAnimationFrame(tick);
@@ -234,7 +234,7 @@ function MicSignalMeter({
   level: number;
   enabled: boolean;
 }) {
-  const thresholds = [0.06, 0.2, 0.42, 0.68];
+  const thresholds = [0.08, 0.22, 0.44, 0.7];
 
   return (
     <div
@@ -258,7 +258,7 @@ function MicSignalMeter({
       <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-300">
         {!enabled
           ? "Mic Muted"
-          : level >= 0.06
+          : level >= 0.08
             ? "Voice Detected"
             : "Mic Ready"}
       </span>
@@ -362,7 +362,8 @@ function FemaleEngineerAvatar({
           aria-label="Ringing"
           className="absolute -bottom-2 bg-amber-400 text-slate-950 px-2.5 py-1 rounded-full shadow-md flex items-center gap-1 h-6 font-mono text-[9px] font-bold uppercase"
         >
-          <Phone size={11} /> {mode === "thinking" ? "Thinking..." : "Ringing..."}
+          <Phone size={11} />{" "}
+          {mode === "thinking" ? "Thinking..." : "Ringing..."}
         </div>
       )}
     </div>
@@ -980,7 +981,10 @@ export function VoiceAgentModal({
             {whatsappUrl && (
               <div className="mb-4 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 space-y-2">
                 <p className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
-                  <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+                  <CheckCircle2
+                    size={14}
+                    className="text-emerald-600 shrink-0"
+                  />
                   Your call summary is ready
                 </p>
                 {summaryText && (
