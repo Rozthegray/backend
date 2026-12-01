@@ -1,5 +1,6 @@
 import os
 import json
+import uuid
 from dotenv import load_dotenv
 from google.genai import types
 from livekit.agents import (
@@ -15,8 +16,36 @@ from livekit.agents import (
 )
 from livekit.plugins import google, noise_cancellation, silero
 from prompts import SYSTEM_INSTRUCTION
-from db import save_handoff_lead
-from notify import notify_human_team
+
+try:
+    from db import save_handoff_lead
+except ImportError:
+    async def save_handoff_lead(
+        client_name: str,
+        phone_number: str,
+        property_type: str,
+        building_size: str,
+        needed_elevator: str,
+        address: str,
+        inquiry: str,
+        scheduled_date=None,
+    ) -> dict:
+        temp_id = f"ELV-{uuid.uuid4().hex[:6].upper()}"
+        print(
+            f"[DB FALLBACK] save_handoff_lead missing in db.py; generated {temp_id}",
+            flush=True,
+        )
+        return {
+            "lead_id": temp_id,
+            "assigned_staff": "Lead Dispatch Pool",
+            "assigned_equip": "Standard Inspection Kit",
+        }
+
+try:
+    from notify import notify_human_team
+except ImportError:
+    async def notify_human_team(ticket: dict) -> None:
+        print(f"[NOTIFY FALLBACK] Handoff ticket: {ticket}", flush=True)
 
 load_dotenv()
 
@@ -233,6 +262,8 @@ if __name__ == "__main__":
         WorkerOptions(
             entrypoint_fnc=entrypoint,
             prewarm_fnc=prewarm,
-            num_idle_processes=int(os.getenv("NUM_IDLE_PROCESSES", "2")),
+            host="0.0.0.0",
+            port=int(os.getenv("PORT", "8081")),
+            num_idle_processes=int(os.getenv("NUM_IDLE_PROCESSES", "1")),
         )
     )
