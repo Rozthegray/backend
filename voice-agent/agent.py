@@ -21,9 +21,10 @@ from notify import notify_human_team
 load_dotenv()
 
 CONVERSATION_RULES = (
-    "\n\nTURN-TAKING RULES:\n"
+    "\n\nTURN-TAKING & NOISE RULES:\n"
     "- Never interrupt the caller while they are speaking or pausing to think.\n"
-    "- Wait patiently when the caller is giving a phone number, address, or fault description.\n"
+    "- Ignore faint background voices, street traffic, wind, or fan noise; only respond to the main caller addressing you.\n"
+    "- If an utterance is garbled by noise, politely ask the caller to repeat that last detail.\n"
     "- Keep your own replies brief (1 to 2 clear sentences) so latency stays low and the call feels natural.\n"
 )
 
@@ -53,6 +54,9 @@ class ElevatorXAgent(Agent):
         building_size: e.g. '3-floor duplex' or '6-floor commercial mall'
         scheduled_date: optional YYYY-MM-DD for site inspection or maintenance
         """
+        # Prevent background noise from interrupting DB writes or duplicating handoff alerts
+        context.disallow_interruptions()
+
         try:
             db_result = await save_handoff_lead(
                 client_name=client_name,
@@ -100,24 +104,28 @@ class ElevatorXAgent(Agent):
         )
 
 
-def prewarm(proc: JobProcess):
-    # Preload Silero VAD once per worker process for zero per-call load delay
-    proc.userdata["vad"] = silero.VAD.load(
-        min_speech_duration=0.15,
-        min_silence_duration=0.55,
-        prefix_padding_duration=0.2,
-        activation_threshold=0.38,
+def build_vad():
+    # Tuned for noisy rooms (fan, wind, bikes, background chatter) after BVC isolation
+    return silero.VAD.load(
+        min_speech_duration=0.25,
+        min_silence_duration=0.65,
+        prefix_padding_duration=0.25,
+        activation_threshold=float(os.getenv("VAD_THRESHOLD", "0.62")),
     )
 
 
+def prewarm(proc: JobProcess):
+    proc.userdata["vad"] = build_vad()
+
+
 def get_noise_cancellation():
-    mode = os.getenv("NOISE_MODE", "nc").strip().lower()
+    # Default to BVC: strips BOTH ambient noise (fan/wind/bike) AND nearby people talking
+    mode = os.getenv("NOISE_MODE", "bvc").strip().lower()
     if mode == "off":
         return None
-    if mode == "bvc":
-        return noise_cancellation.BVC()
-    # Default: NC strips generators, fans, and traffic without clipping distant mics
-    return noise_cancellation.NC()
+    if mode == "nc":
+        return noise_cancellation.NC()
+    return noise_cancellation.BVC()
 
 
 async def entrypoint(ctx: JobContext):
@@ -132,16 +140,19 @@ async def entrypoint(ctx: JobContext):
 
     turn_mode = os.getenv("TURN_MODE", "vad").strip().lower()
     use_silero_vad = turn_mode != "gemini"
+    allow_interruptions = (
+        os.getenv("ALLOW_INTERRUPTIONS", "true").strip().lower() != "false"
+    )
 
     if use_silero_vad:
         aad_config = types.AutomaticActivityDetection(disabled=True)
     else:
         aad_config = types.AutomaticActivityDetection(
             disabled=False,
-            start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
+            start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
             end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
-            prefix_padding_ms=200,
-            silence_duration_ms=600,
+            prefix_padding_ms=250,
+            silence_duration_ms=700,
         )
 
     realtime_model = google.realtime.RealtimeModel(
@@ -160,21 +171,23 @@ async def entrypoint(ctx: JobContext):
     )
 
     if use_silero_vad:
-        vad = ctx.proc.userdata.get("vad") or silero.VAD.load(
-            min_speech_duration=0.15,
-            min_silence_duration=0.55,
-            prefix_padding_duration=0.2,
-            activation_threshold=0.38,
-        )
+        vad = ctx.proc.userdata.get("vad") or build_vad()
         session = AgentSession(
             llm=realtime_model,
             vad=vad,
             turn_detection="vad",
-            min_endpointing_delay=0.45,
+            min_endpointing_delay=0.5,
+            allow_interruptions=allow_interruptions,
+            min_interruption_duration=0.8,
+            false_interruption_timeout=1.8,
+            resume_false_interruption=True,
+            discard_audio_if_uninterruptible=True,
         )
     else:
         session = AgentSession(
             llm=realtime_model,
+            allow_interruptions=allow_interruptions,
+            discard_audio_if_uninterruptible=True,
         )
 
     @session.on("user_state_changed")
@@ -210,7 +223,8 @@ async def entrypoint(ctx: JobContext):
     )
 
     await session.generate_reply(
-        instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote."
+        instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote.",
+        allow_interruptions=False,
     )
 
 
