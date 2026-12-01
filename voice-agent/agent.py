@@ -1,20 +1,21 @@
 import os
 import json
 import uuid
+import threading
 from dotenv import load_dotenv
 from google.genai import types
 from livekit.agents import (
     Agent,
     AgentSession,
     JobContext,
-    JobProcess,
+    JobExecutorType,
     RunContext,
     WorkerOptions,
     cli,
     function_tool,
     room_io,
 )
-from livekit.plugins import google, noise_cancellation, silero
+from livekit.plugins import google, noise_cancellation
 from prompts import SYSTEM_INSTRUCTION
 
 try:
@@ -57,6 +58,43 @@ CONVERSATION_RULES = (
     "- Keep your own replies brief (1 to 2 clear sentences) so latency stays low and the call feels natural.\n"
 )
 
+_VAD_LOCK = threading.Lock()
+_SHARED_VAD = None
+
+
+def get_shared_vad():
+    """Load Silero VAD lazily once per process (shared safely across threads)."""
+    global _SHARED_VAD
+    if _SHARED_VAD is None:
+        with _VAD_LOCK:
+            if _SHARED_VAD is None:
+                from livekit.plugins import silero
+
+                _SHARED_VAD = silero.VAD.load(
+                    min_speech_duration=0.25,
+                    min_silence_duration=0.65,
+                    prefix_padding_duration=0.25,
+                    activation_threshold=float(os.getenv("VAD_THRESHOLD", "0.62")),
+                )
+    return _SHARED_VAD
+
+
+def get_noise_cancellation():
+    # Default to BVC: strips BOTH ambient noise (fan/wind/bike) AND nearby people talking
+    mode = os.getenv("NOISE_MODE", "bvc").strip().lower()
+    if mode == "off":
+        return None
+    if mode == "nc":
+        return noise_cancellation.NC()
+    return noise_cancellation.BVC()
+
+
+def compute_load(worker) -> float:
+    """Route load by active call count instead of Render's 0.1 shared vCPU spikes."""
+    max_calls = max(1, int(os.getenv("MAX_CONCURRENT_CALLS", "3")))
+    active = len(getattr(worker, "active_jobs", ()))
+    return min(active / max_calls, 1.0)
+
 
 class ElevatorXAgent(Agent):
     def __init__(self, room):
@@ -83,7 +121,6 @@ class ElevatorXAgent(Agent):
         building_size: e.g. '3-floor duplex' or '6-floor commercial mall'
         scheduled_date: optional YYYY-MM-DD for site inspection or maintenance
         """
-        # Prevent background noise from interrupting DB writes or duplicating handoff alerts
         context.disallow_interruptions()
 
         try:
@@ -133,30 +170,6 @@ class ElevatorXAgent(Agent):
         )
 
 
-def build_vad():
-    # Tuned for noisy rooms (fan, wind, bikes, background chatter) after BVC isolation
-    return silero.VAD.load(
-        min_speech_duration=0.25,
-        min_silence_duration=0.65,
-        prefix_padding_duration=0.25,
-        activation_threshold=float(os.getenv("VAD_THRESHOLD", "0.62")),
-    )
-
-
-def prewarm(proc: JobProcess):
-    proc.userdata["vad"] = build_vad()
-
-
-def get_noise_cancellation():
-    # Default to BVC: strips BOTH ambient noise (fan/wind/bike) AND nearby people talking
-    mode = os.getenv("NOISE_MODE", "bvc").strip().lower()
-    if mode == "off":
-        return None
-    if mode == "nc":
-        return noise_cancellation.NC()
-    return noise_cancellation.BVC()
-
-
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
 
@@ -200,10 +213,9 @@ async def entrypoint(ctx: JobContext):
     )
 
     if use_silero_vad:
-        vad = ctx.proc.userdata.get("vad") or build_vad()
         session = AgentSession(
             llm=realtime_model,
-            vad=vad,
+            vad=get_shared_vad(),
             turn_detection="vad",
             min_endpointing_delay=0.5,
             allow_interruptions=allow_interruptions,
@@ -261,9 +273,12 @@ if __name__ == "__main__":
     cli.run_app(
         WorkerOptions(
             entrypoint_fnc=entrypoint,
-            prewarm_fnc=prewarm,
+            job_executor_type=JobExecutorType.THREAD,
+            num_idle_processes=0,
+            initialize_process_timeout=60.0,
+            load_fnc=compute_load,
+            load_threshold=0.9,
             host="0.0.0.0",
             port=int(os.getenv("PORT", "8081")),
-            num_idle_processes=int(os.getenv("NUM_IDLE_PROCESSES", "1")),
         )
     )
