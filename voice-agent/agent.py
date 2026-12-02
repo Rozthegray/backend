@@ -198,9 +198,11 @@ async def entrypoint(ctx: JobContext):
 
     turn_mode = os.getenv("TURN_MODE", "vad").strip().lower()
     use_silero_vad = turn_mode != "gemini"
-    allow_interruptions = (
+    raw_allow_interruptions = (
         os.getenv("ALLOW_INTERRUPTIONS", "true").strip().lower() != "false"
     )
+    # RealtimeModel server-side turn detection requires allow_interruptions=True
+    allow_interruptions = True if not use_silero_vad else raw_allow_interruptions
 
     if use_silero_vad:
         aad_config = types.AutomaticActivityDetection(disabled=True)
