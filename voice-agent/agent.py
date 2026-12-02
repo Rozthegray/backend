@@ -3,6 +3,10 @@ import json
 import uuid
 import threading
 from dotenv import load_dotenv
+
+os.environ.setdefault("OTEL_SDK_DISABLED", "true")
+os.environ.setdefault("LIVEKIT_AGENTS_DISABLE_LOOP_MONITOR", "1")
+
 from google.genai import types
 from livekit.agents import (
     Agent,
@@ -175,12 +179,15 @@ class ElevatorXAgent(Agent):
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
 
-    @ctx.room.on("track_subscribed")
-    def on_track_subscribed(track, publication, participant):
-        print(
-            f"[MIC TRACK] Subscribed to {participant.identity} ({track.kind})",
-            flush=True,
-        )
+    debug_logs = os.getenv("DEBUG_AUDIO_LOGS", "false").strip().lower() == "true"
+
+    if debug_logs:
+        @ctx.room.on("track_subscribed")
+        def on_track_subscribed(track, publication, participant):
+            print(
+                f"[MIC TRACK] Subscribed to {participant.identity} ({track.kind})",
+                flush=True,
+            )
 
     turn_mode = os.getenv("TURN_MODE", "vad").strip().lower()
     use_silero_vad = turn_mode != "gemini"
@@ -234,17 +241,18 @@ async def entrypoint(ctx: JobContext):
             discard_audio_if_uninterruptible=True,
         )
 
-    @session.on("user_state_changed")
-    def on_user_state(ev):
-        print(f"[USER STATE] {ev.old_state} -> {ev.new_state}", flush=True)
+    if debug_logs:
+        @session.on("user_state_changed")
+        def on_user_state(ev):
+            print(f"[USER STATE] {ev.old_state} -> {ev.new_state}", flush=True)
 
-    @session.on("agent_state_changed")
-    def on_agent_state(ev):
-        print(f"[AGENT STATE] {ev.old_state} -> {ev.new_state}", flush=True)
+        @session.on("agent_state_changed")
+        def on_agent_state(ev):
+            print(f"[AGENT STATE] {ev.old_state} -> {ev.new_state}", flush=True)
 
-    @session.on("user_input_transcribed")
-    def on_user_transcript(ev):
-        print(f"[USER SAID] (final={ev.is_final}) {ev.transcript}", flush=True)
+        @session.on("user_input_transcribed")
+        def on_user_transcript(ev):
+            print(f"[USER SAID] (final={ev.is_final}) {ev.transcript}", flush=True)
 
     @session.on("error")
     def on_error(ev):
