@@ -2,10 +2,17 @@ import os
 import json
 import uuid
 import threading
+import logging
 from dotenv import load_dotenv
 
 os.environ.setdefault("OTEL_SDK_DISABLED", "true")
-os.environ.setdefault("LIVEKIT_AGENTS_DISABLE_LOOP_MONITOR", "1")
+
+for _noisy_logger in (
+    "livekit.agents.telemetry",
+    "livekit.agents.telemetry.loop_monitor",
+    "opentelemetry",
+):
+    logging.getLogger(_noisy_logger).setLevel(logging.ERROR)
 
 from google.genai import types
 from livekit.agents import (
@@ -67,7 +74,7 @@ _SHARED_VAD = None
 
 
 def get_shared_vad():
-    """Load Silero VAD lazily once per process (shared safely across threads)."""
+    """Load Silero VAD lazily once per process (shared safely across threads/processes)."""
     global _SHARED_VAD
     if _SHARED_VAD is None:
         with _VAD_LOCK:
@@ -84,7 +91,7 @@ def get_shared_vad():
 
 
 def get_noise_cancellation():
-    # Default to "off" on 512 MiB Render Free; set NOISE_MODE=bvc on 1GB+ hosts
+    # Default to "off" on low-RAM hosts; set NOISE_MODE=bvc on 1GB+ servers
     mode = os.getenv("NOISE_MODE", "off").strip().lower()
     if mode == "off":
         return None
@@ -284,8 +291,8 @@ if __name__ == "__main__":
     cli.run_app(
         WorkerOptions(
             entrypoint_fnc=entrypoint,
-            job_executor_type=JobExecutorType.THREAD,
-            num_idle_processes=0,
+            job_executor_type=JobExecutorType.PROCESS,
+            num_idle_processes=int(os.getenv("NUM_IDLE_PROCESSES", "1")),
             initialize_process_timeout=60.0,
             load_fnc=compute_load,
             load_threshold=0.95,
