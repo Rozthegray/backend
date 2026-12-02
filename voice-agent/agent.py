@@ -74,7 +74,7 @@ _SHARED_VAD = None
 
 
 def get_shared_vad():
-    """Load Silero VAD lazily once per process (shared safely across threads/processes)."""
+    """Load Silero VAD lazily once per process (shared safely across threads)."""
     global _SHARED_VAD
     if _SHARED_VAD is None:
         with _VAD_LOCK:
@@ -291,8 +291,8 @@ if __name__ == "__main__":
     cli.run_app(
         WorkerOptions(
             entrypoint_fnc=entrypoint,
-            job_executor_type=JobExecutorType.PROCESS,
-            num_idle_processes=int(os.getenv("NUM_IDLE_PROCESSES", "1")),
+            job_executor_type=JobExecutorType.THREAD,
+            num_idle_processes=0,
             initialize_process_timeout=60.0,
             load_fnc=compute_load,
             load_threshold=0.95,
