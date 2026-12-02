@@ -1,6 +1,7 @@
 import os
 import json
 import uuid
+import asyncio
 import threading
 import logging
 from dotenv import load_dotenv
@@ -283,10 +284,20 @@ async def entrypoint(ctx: JobContext):
         ),
     )
 
-    await session.generate_reply(
-        instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote.",
-        allow_interruptions=False,
-    )
+    for _ in range(20):
+        if len(ctx.room.remote_participants) > 0:
+            break
+        await asyncio.sleep(0.25)
+
+    try:
+        print("[GREETING] Generating welcome reply...", flush=True)
+        await session.generate_reply(
+            instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote.",
+            allow_interruptions=False,
+        )
+        print("[GREETING] Welcome reply sent", flush=True)
+    except Exception as e:
+        print(f"[GREETING ERROR] {e}", flush=True)
 
 
 if __name__ == "__main__":
