@@ -1,0 +1,3 @@
+with:
+          OPERATION: ${{ github.event.inputs.operation || 'deploy' }}
+          WORKING_DIRECTORY: voice-agent
