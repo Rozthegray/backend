@@ -1,4 +1,5 @@
 import os
+import ssl
 import json
 import uuid
 import asyncio
@@ -20,7 +21,6 @@ from livekit.agents import (
     Agent,
     AgentSession,
     JobContext,
-    JobExecutorType,
     RunContext,
     WorkerOptions,
     cli,
@@ -29,6 +29,11 @@ from livekit.agents import (
 )
 from livekit.plugins import google
 from prompts import SYSTEM_INSTRUCTION
+
+# Pre-warm SSL and Pydantic schemas at startup so the first call doesn't freeze
+ssl.create_default_context()
+types.LiveConnectConfig.model_rebuild()
+types.Tool.model_rebuild()
 
 try:
     from db import save_handoff_lead
@@ -92,7 +97,6 @@ def get_shared_vad():
 
 
 def get_noise_cancellation():
-    # Default to "off" on low-RAM hosts; set NOISE_MODE=bvc on 1GB+ servers
     mode = os.getenv("NOISE_MODE", "off").strip().lower()
     if mode == "off":
         return None
@@ -101,13 +105,6 @@ def get_noise_cancellation():
     if mode == "nc":
         return noise_cancellation.NC()
     return noise_cancellation.BVC()
-
-
-def compute_load(worker) -> float:
-    """Avoid falsely marking the worker unavailable on a single active call."""
-    max_calls = max(1, int(os.getenv("MAX_CONCURRENT_CALLS", "20")))
-    active = len(getattr(worker, "active_jobs", ()))
-    return min(active / max_calls, 0.5)
 
 
 class ElevatorXAgent(Agent):
@@ -202,7 +199,6 @@ async def entrypoint(ctx: JobContext):
     raw_allow_interruptions = (
         os.getenv("ALLOW_INTERRUPTIONS", "true").strip().lower() != "false"
     )
-    # RealtimeModel server-side turn detection requires allow_interruptions=True
     allow_interruptions = True if not use_silero_vad else raw_allow_interruptions
 
     if use_silero_vad:
@@ -304,12 +300,6 @@ if __name__ == "__main__":
     cli.run_app(
         WorkerOptions(
             entrypoint_fnc=entrypoint,
-            job_executor_type=JobExecutorType.THREAD,
-            num_idle_processes=0,
             initialize_process_timeout=60.0,
-            load_fnc=compute_load,
-            load_threshold=0.95,
-            host="0.0.0.0",
-            port=int(os.getenv("PORT", "8081")),
         )
     )
