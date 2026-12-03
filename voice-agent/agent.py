@@ -30,7 +30,12 @@ from livekit.agents import (
 from livekit.plugins import google
 from prompts import SYSTEM_INSTRUCTION
 
-# Pre-warm SSL and Pydantic schemas at startup so the first call doesn't freeze
+try:
+    from niche_prompts import get_prompt as get_niche_prompt
+except ImportError:
+    def get_niche_prompt(niche: str = "solar") -> str:
+        return SYSTEM_INSTRUCTION
+
 ssl.create_default_context()
 types.LiveConnectConfig.model_rebuild()
 types.Tool.model_rebuild()
@@ -75,6 +80,29 @@ CONVERSATION_RULES = (
     "- Keep your own replies brief (1 to 2 clear sentences) so latency stays low and the call feels natural.\n"
 )
 
+NICHE_GREETINGS = {
+    "elevator": (
+        "Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi "
+        "from Ohiagwu International Limited, and ask whether they are calling about an "
+        "elevator fault or a new lift quote."
+    ),
+    "solar": (
+        "Greet the caller warmly in a polite Nigerian business tone as the 24/7 AI Solar "
+        "Engineer from SunGrid NG, and ask what appliances they want to power or which "
+        "solar package they are interested in."
+    ),
+    "generators": (
+        "Greet the caller warmly in a polite Nigerian business tone as the 24/7 Industrial "
+        "Power Engineer from NaijaPower.NG, and ask what kVA generator capacity they need "
+        "and their delivery state."
+    ),
+    "realestate": (
+        "Greet the caller warmly in a polite Nigerian business tone as the Senior "
+        "Acquisition Advisor from Havenly Nigeria, and ask whether they are looking for a "
+        "property in Lagos, Abuja, or Enugu and their target budget."
+    ),
+}
+
 _VAD_LOCK = threading.Lock()
 _SHARED_VAD = None
 
@@ -105,6 +133,17 @@ def get_noise_cancellation():
     if mode == "nc":
         return noise_cancellation.NC()
     return noise_cancellation.BVC()
+
+
+def detect_niche(room) -> str:
+    room_name = (getattr(room, "name", "") or "").strip().lower()
+    if room_name.startswith("solar"):
+        return "solar"
+    if room_name.startswith("generator"):
+        return "generators"
+    if room_name.startswith("realestate") or room_name.startswith("real-estate"):
+        return "realestate"
+    return "elevator"
 
 
 class ElevatorXAgent(Agent):
@@ -181,8 +220,58 @@ class ElevatorXAgent(Agent):
         )
 
 
+class DemoSalesAgent(Agent):
+    def __init__(self, room, niche: str):
+        super().__init__(instructions=get_niche_prompt(niche) + CONVERSATION_RULES)
+        self._room = room
+        self._niche = niche
+
+    @function_tool()
+    async def submit_order_lead(
+        self,
+        context: RunContext,
+        client_name: str,
+        phone_number: str,
+        selected_item: str,
+        delivery_location: str,
+        notes: str = "",
+    ) -> str:
+        """
+        Save the caller's order, quote request, or property inspection booking and notify the sales desk.
+        """
+        context.disallow_interruptions()
+
+        order_id = f"{self._niche[:3].upper()}-{uuid.uuid4().hex[:6].upper()}"
+        ticket = {
+            "action": "order_lead",
+            "niche": self._niche,
+            "order_id": order_id,
+            "client_name": client_name,
+            "phone_number": phone_number,
+            "selected_item": selected_item,
+            "delivery_location": delivery_location,
+            "notes": notes,
+        }
+
+        await notify_human_team(ticket)
+
+        await self._room.local_participant.publish_data(
+            json.dumps(ticket).encode("utf-8"),
+            topic="app-action",
+        )
+
+        return (
+            f"Order reference #{order_id} has been logged for {client_name} ({selected_item}). "
+            "Tell the caller their order is reserved and invite them to click Buy Now or Building Checkout "
+            "on the page to complete payment via Paystack or WhatsApp."
+        )
+
+
 async def entrypoint(ctx: JobContext):
     await ctx.connect()
+
+    niche = detect_niche(ctx.room)
+    print(f"[NICHE ROUTER] Room={ctx.room.name} -> Niche={niche}", flush=True)
 
     debug_logs = os.getenv("DEBUG_AUDIO_LOGS", "false").strip().lower() == "true"
 
@@ -271,9 +360,15 @@ async def entrypoint(ctx: JobContext):
         else room_io.AudioInputOptions()
     )
 
+    active_agent = (
+        ElevatorXAgent(ctx.room)
+        if niche == "elevator"
+        else DemoSalesAgent(ctx.room, niche)
+    )
+
     await session.start(
         room=ctx.room,
-        agent=ElevatorXAgent(ctx.room),
+        agent=active_agent,
         room_options=room_io.RoomOptions(
             close_on_disconnect=False,
             audio_input=audio_input,
@@ -286,9 +381,9 @@ async def entrypoint(ctx: JobContext):
         await asyncio.sleep(0.25)
 
     try:
-        print("[GREETING] Generating welcome reply...", flush=True)
+        print(f"[GREETING] Generating {niche} welcome reply...", flush=True)
         await session.generate_reply(
-            instructions="Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi from Ohiagwu International Limited, and ask whether they are calling about an elevator fault or a new lift quote.",
+            instructions=NICHE_GREETINGS.get(niche, NICHE_GREETINGS["elevator"]),
             allow_interruptions=False,
         )
         print("[GREETING] Welcome reply sent", flush=True)
