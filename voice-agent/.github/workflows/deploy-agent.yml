@@ -1,0 +1,43 @@
+name: Deploy LiveKit Agent
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "voice-agent/**"
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Choose 'create' for first deploy, 'deploy' for updates"
+        required: true
+        type: choice
+        options:
+          - create
+          - deploy
+        default: "deploy"
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy LiveKit Cloud Agent
+        uses: livekit/deploy-action@v2
+        env:
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+          SECRET_LIST: ${{ secrets.SECRET_LIST }}
+        with:
+          OPERATION: ${{ github.event.inputs.operation || 'deploy' }}
+          WORKING_DIRECTORY: voice-agent
