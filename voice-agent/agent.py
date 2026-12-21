@@ -75,6 +75,15 @@ except ImportError:
 
 load_dotenv()
 
+VAD_MIN_SPEECH = float(os.getenv("VAD_MIN_SPEECH", "0.45"))
+VAD_MIN_SILENCE = float(os.getenv("VAD_MIN_SILENCE", "1.2"))
+VAD_PREFIX_PADDING = float(os.getenv("VAD_PREFIX_PADDING", "0.3"))
+VAD_THRESHOLD = float(os.getenv("VAD_THRESHOLD", "0.72"))
+ENDPOINTING_DELAY = float(os.getenv("ENDPOINTING_DELAY", "0.8"))
+MIN_INTERRUPTION_DURATION = float(os.getenv("MIN_INTERRUPTION_DURATION", "1.2"))
+FALSE_INTERRUPTION_TIMEOUT = float(os.getenv("FALSE_INTERRUPTION_TIMEOUT", "2.0"))
+GEMINI_SILENCE_MS = int(os.getenv("GEMINI_SILENCE_MS", "2000"))
+
 POWER24_BACKEND_URL = os.getenv(
     "POWER24_BACKEND_URL", "https://power-24.vercel.app"
 ).rstrip("/")
@@ -179,11 +188,31 @@ def load_niche_catalog(niche: str) -> str:
 
 
 CONVERSATION_RULES = (
-    "\n\nTURN-TAKING & NOISE RULES:\n"
-    "- Never interrupt the caller while they are speaking or pausing to think.\n"
-    "- Ignore faint background voices, street traffic, wind, or fan noise; only respond to the main caller addressing you.\n"
-    "- If an utterance is garbled by noise, politely ask the caller to repeat that last detail.\n"
-    "- Keep your own replies brief (1 to 2 clear sentences) so latency stays low and the call feels natural.\n"
+    "\n\nPROFESSIONAL QUALIFICATION & NUANCE RULES:\n"
+    "- Sound like a seasoned Nigerian specialist: calm, direct, consultative, never robotic or pushy.\n"
+    "- Ask only 1 to 2 targeted questions per turn. Never dump a checklist.\n"
+    "- Skip anything the caller already told you. Track self-corrections silently (e.g., if they change 1 AC to 2 ACs, use 2).\n"
+    "- Understand Nigerian context and nuance naturally: NEPA/PHCN, light, Band A/B/C, prepaid meter, gen, inverter, changeover, self-con, mini-flat, BQ, duplex, face-me-I-face-you, pumping machine, chest freezer, inverter vs non-inverter AC.\n"
+    "- If the caller sounds unsure, give quick practical examples (e.g., fans, lights, TV, fridge, ACs, water pump).\n"
+    "- NEVER guess a final price or size before confirming building type, size, current power setup, and main utilities/appliances (unless they ask for a specific catalog item ID).\n"
+    "- Give a brief 1-sentence recap of their needs before recommending a package or asking for contact details.\n\n"
+    "TURN-TAKING & ANTI-INTERFERENCE RULES:\n"
+    "- Be patient: give the caller a full pause to think or finish listing appliances. Never talk over them.\n"
+    "- STRICT AUDIO FILTER: Only respond to the primary caller speaking directly to you.\n"
+    "- Completely ignore background voices, people talking in the room, TV/YouTube/video dialogue, radio, music, lyrics, singing, traffic, horns, fans, wind, or generator hum.\n"
+    "- Never quote, answer, laugh at, or react to background audio or third-party conversations.\n"
+    "- Do NOT hallucinate appliances or specs from garbled audio. If a real caller sentence is unclear due to noise, politely ask them to repeat just that detail once.\n"
+    "- Keep each reply concise (1 to 3 short sentences) with natural pacing.\n"
+)
+
+ELEVATOR_INTAKE_RULES = (
+    "\n\nELEVATOR BRANCHING INTAKE (IF -> THEN):\n"
+    "- First confirm whether this is a NEW LIFT QUOTE or a FAULT/MAINTENANCE call.\n"
+    "- IF FAULT/MAINTENANCE: First confirm nobody is trapped inside. Then ask building type and city, lift type/brand and floor count, and whether power surges/outages triggered the fault.\n"
+    "- IF NEW LIFT QUOTE: Ask building type (residential duplex, office/mall, hotel, hospital, warehouse). "
+    "THEN ask size and stops (number of floors, travel height, shaft ready or planned). "
+    "THEN ask power setup (3-phase stability, generator/UPS/ARD rescue backup). "
+    "THEN ask intended load/utilities (passengers/kg, stretcher bed lift, goods, dumbwaiter).\n"
 )
 
 NICHE_VOICES = {
@@ -199,19 +228,45 @@ NICHE_PERSONAS = {
         "ONLY discuss solar inverters, LiFePO4 batteries, 550W panels, and turnkey solar kits. "
         "Use Nigerian Peak Sun Hours (Lagos 4.6h, PH 4.3h, Enugu 4.8h, Abuja 5.4h, Kano 5.8h), "
         "silent 24/7 power, Pay on Delivery in Lagos, and 2-5 year warranty. "
-        "NEVER mention elevators, Ohiagwu, diesel generators, or real estate."
+        "NEVER mention elevators, Ohiagwu, diesel generators, or real estate.\n\n"
+        "BRANCHING INTAKE (IF -> THEN):\n"
+        "1. Start with BUILDING TYPE (residential home, commercial office/salon/shop/hotel/clinic, or industrial/estate).\n"
+        "2. IF RESIDENTIAL -> ask SIZE (room/self-con, mini-flat, 2-3 bed flat, duplex, BQ) -> "
+        "THEN CURRENT POWER (grid band/hours of light per day, single vs 3-phase, existing gen or inverter) -> "
+        "THEN HOME UTILITIES & APPLIANCES (ACs + HP + inverter/non-inverter, fridge/chest freezer, water pump, fans, bulbs, TV/DSTV/router, washing machine, microwave/iron) + overnight backup hours + city.\n"
+        "3. IF COMMERCIAL/BUSINESS -> ask BUSINESS TYPE & SIZE (floors, rooms/chairs/staff) -> "
+        "THEN OPERATING HOURS & GRID/DIESEL SPEND -> "
+        "THEN HEAVY UTILITIES (ACs, dryers, cold room/freezers, POS/computers, printers, pumps, CCTV/lights) + city.\n"
+        "4. Separate surge loads (pump, freezer, non-inverter AC) from continuous loads, and advise keeping irons/kettles on grid/gen to avoid oversizing batteries."
     ),
     "generators": (
         "IDENTITY: You are Emeka, Soundproof Generator Specialist at NaijaPower.NG. "
         "ONLY discuss soundproof diesel generators (Perkins, FG Wilson, CAT), ATS changeover panels, "
         "crane offloading, Ojo/Ikeja/Wuse yard load-testing, and delivery. "
-        "NEVER mention elevators, Ohiagwu, solar kits, or real estate."
+        "NEVER mention elevators, Ohiagwu, solar kits, or real estate.\n\n"
+        "BRANCHING INTAKE (IF -> THEN):\n"
+        "1. Start with BUILDING/USE TYPE (residential home, commercial/business/event, or industrial/estate).\n"
+        "2. IF RESIDENTIAL -> ask SIZE (flat, duplex, compound/BQ) -> "
+        "THEN CURRENT POWER & PHASE (single-phase vs 3-phase, grid hours, existing ATS/changeover, acoustic space) -> "
+        "THEN HOME UTILITIES run simultaneously (AC count + HP, borehole pump, freezers, kitchen/lighting load) + city.\n"
+        "3. IF COMMERCIAL/INDUSTRIAL -> ask FACILITY SIZE & DUTY (standby backup vs prime daily running) -> "
+        "THEN 3-PHASE LOADS & UTILITIES (AC tonnage, chillers, pumps, lifts, heavy machines, ATS changeover needs) -> "
+        "THEN delivery state and site access/crane offloading needs.\n"
+        "4. Always size kVA with 20-25% safety headroom and avoid under-loading diesel sets."
     ),
     "realestate": (
         "IDENTITY: You are Amaka, Luxury Property Acquisition Advisor at Havenly Nigeria. "
         "ONLY discuss verified C of O / Governor Consent properties in Ikoyi, VI, Lekki Phase 1, "
         "Chevron, Maitama, Asokoro, Enugu, physical/diaspora video tours, and milestone plans. "
-        "NEVER mention elevators, Ohiagwu, solar kits, or generators."
+        "NEVER mention elevators, Ohiagwu, solar kits, or generators.\n\n"
+        "BRANCHING INTAKE (IF -> THEN):\n"
+        "1. Start with GOAL & PROPERTY TYPE (buying to live in, rental/short-let investment, commercial, or land) plus target city/axis.\n"
+        "2. IF RESIDENTIAL/LIVE-IN -> ask SIZE & LAYOUT (apartment, terrace, semi/fully detached duplex, bedrooms, BQ) -> "
+        "THEN ESTATE POWER & UTILITIES (24/7 power/solar/gen policy, treated water, drainage/roads, security) -> "
+        "THEN budget, title preference (C of O / Governor's Consent), and inspection timeline.\n"
+        "3. IF INVESTOR/SHORT-LET/COMMERCIAL -> ask UNIT SIZE & TARGET YIELD -> "
+        "THEN SERVICED POWER/UTILITY RELIABILITY (key for occupancy) -> "
+        "THEN cash vs milestone plan, budget, and local vs diaspora video tour preference."
     ),
 }
 
@@ -223,18 +278,18 @@ NICHE_GREETINGS = {
     ),
     "solar": (
         "Greet the caller warmly in a polite Nigerian business tone as Tunde, Senior Solar "
-        "Sizing Engineer from SunGrid NG, and ask what appliances they want to power or which "
-        "solar kit they are interested in."
+        "Sizing Engineer from SunGrid NG. Ask if they are sizing solar for a home or a "
+        "business, and roughly what size place it is."
     ),
     "generators": (
         "Greet the caller warmly in a polite Nigerian business tone as Emeka, Soundproof "
-        "Generator Specialist from NaijaPower.NG, and ask what kVA generator capacity they need "
-        "and their delivery city."
+        "Generator Specialist from NaijaPower.NG. Ask whether the generator is for a home, "
+        "business, or industrial site so you can size it properly."
     ),
     "realestate": (
         "Greet the caller warmly in a polite Nigerian business tone as Amaka, Property "
-        "Acquisition Advisor from Havenly Nigeria, and ask whether they are looking for a "
-        "property in Lagos, Abuja, or Enugu and their target budget."
+        "Acquisition Advisor from Havenly Nigeria. Ask whether they are buying to live in "
+        "or invest, and which city or axis they prefer."
     ),
 }
 
@@ -243,7 +298,7 @@ _SHARED_VAD = None
 
 
 def get_shared_vad():
-    """Load Silero VAD lazily once per process (shared safely across threads)."""
+    """Load Silero VAD lazily once per process (tuned for 2.0s total pause + noise rejection)."""
     global _SHARED_VAD
     if _SHARED_VAD is None:
         with _VAD_LOCK:
@@ -251,23 +306,38 @@ def get_shared_vad():
                 from livekit.plugins import silero
 
                 _SHARED_VAD = silero.VAD.load(
-                    min_speech_duration=0.25,
-                    min_silence_duration=0.65,
-                    prefix_padding_duration=0.25,
-                    activation_threshold=float(os.getenv("VAD_THRESHOLD", "0.62")),
+                    min_speech_duration=VAD_MIN_SPEECH,
+                    min_silence_duration=VAD_MIN_SILENCE,
+                    prefix_padding_duration=VAD_PREFIX_PADDING,
+                    activation_threshold=VAD_THRESHOLD,
+                )
+                print(
+                    f"[VAD] Loaded speech={VAD_MIN_SPEECH}s silence={VAD_MIN_SILENCE}s "
+                    f"endpoint={ENDPOINTING_DELAY}s threshold={VAD_THRESHOLD}",
+                    flush=True,
                 )
     return _SHARED_VAD
 
 
 def get_noise_cancellation():
-    mode = os.getenv("NOISE_MODE", "off").strip().lower()
+    mode = os.getenv("NOISE_MODE", "bvc").strip().lower()
     if mode == "off":
         return None
-    from livekit.plugins import noise_cancellation
+    try:
+        from livekit.plugins import noise_cancellation
 
-    if mode == "nc":
-        return noise_cancellation.NC()
-    return noise_cancellation.BVC()
+        if mode == "nc":
+            print("[AUDIO] Noise Cancellation enabled: NC", flush=True)
+            return noise_cancellation.NC()
+        print("[AUDIO] Noise Cancellation enabled: BVC (voice/music/TV filter)", flush=True)
+        return noise_cancellation.BVC()
+    except Exception as e:
+        print(
+            f"[AUDIO WARN] noise_cancellation ({mode}) unavailable: {e}; "
+            "falling back to VAD-only filtering",
+            flush=True,
+        )
+        return None
 
 
 def detect_niche(room) -> str:
@@ -283,7 +353,9 @@ def detect_niche(room) -> str:
 
 class ElevatorXAgent(Agent):
     def __init__(self, room):
-        super().__init__(instructions=SYSTEM_INSTRUCTION + CONVERSATION_RULES)
+        super().__init__(
+            instructions=SYSTEM_INSTRUCTION + ELEVATOR_INTAKE_RULES + CONVERSATION_RULES
+        )
         self._room = room
 
     @function_tool()
@@ -568,8 +640,8 @@ async def entrypoint(ctx: JobContext):
             disabled=False,
             start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_LOW,
             end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
-            prefix_padding_ms=250,
-            silence_duration_ms=700,
+            prefix_padding_ms=300,
+            silence_duration_ms=GEMINI_SILENCE_MS,
         )
 
     api_key = (os.getenv("GOOGLE_API_KEY") or "").strip()
@@ -593,10 +665,10 @@ async def entrypoint(ctx: JobContext):
             llm=realtime_model,
             vad=get_shared_vad(),
             turn_detection="vad",
-            min_endpointing_delay=0.5,
+            min_endpointing_delay=ENDPOINTING_DELAY,
             allow_interruptions=allow_interruptions,
-            min_interruption_duration=0.8,
-            false_interruption_timeout=1.8,
+            min_interruption_duration=MIN_INTERRUPTION_DURATION,
+            false_interruption_timeout=FALSE_INTERRUPTION_TIMEOUT,
             resume_false_interruption=True,
             discard_audio_if_uninterruptible=True,
         )
@@ -604,6 +676,9 @@ async def entrypoint(ctx: JobContext):
         session = AgentSession(
             llm=realtime_model,
             allow_interruptions=allow_interruptions,
+            min_interruption_duration=MIN_INTERRUPTION_DURATION,
+            false_interruption_timeout=FALSE_INTERRUPTION_TIMEOUT,
+            resume_false_interruption=True,
             discard_audio_if_uninterruptible=True,
         )
 
