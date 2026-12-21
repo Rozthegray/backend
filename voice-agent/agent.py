@@ -5,6 +5,9 @@ import uuid
 import asyncio
 import threading
 import logging
+import urllib.error
+import urllib.request
+from pathlib import Path
 from dotenv import load_dotenv
 
 os.environ.setdefault("OTEL_SDK_DISABLED", "true")
@@ -72,6 +75,109 @@ except ImportError:
 
 load_dotenv()
 
+POWER24_BACKEND_URL = os.getenv(
+    "POWER24_BACKEND_URL", "https://power-24.vercel.app"
+).rstrip("/")
+CATALOG_KB_PATH = Path(__file__).parent / "catalog_kb.json"
+_CATALOG_CACHE = None
+
+
+def _fmt_naira(value) -> str:
+    try:
+        return f"\u20a6{int(float(value)):,}"
+    except Exception:
+        return "\u20a60"
+
+
+def _post_json(url: str, payload: dict, timeout: float = 20.0):
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "Power24VoiceAgent/1.0",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = resp.read().decode("utf-8")
+            return resp.status, (json.loads(body) if body else {})
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(body)
+        except Exception:
+            parsed = {"error": body or str(e)}
+        return e.code, parsed
+    except Exception as e:
+        return 0, {"error": str(e)}
+
+
+def load_niche_catalog(niche: str) -> str:
+    global _CATALOG_CACHE
+    if _CATALOG_CACHE is None:
+        try:
+            _CATALOG_CACHE = (
+                json.loads(CATALOG_KB_PATH.read_text(encoding="utf-8"))
+                if CATALOG_KB_PATH.exists()
+                else {}
+            )
+        except Exception:
+            _CATALOG_CACHE = {}
+
+    if niche == "solar":
+        items = _CATALOG_CACHE.get("SOLAR_PRODUCTS", [])[:40]
+        return "\n".join(
+            "- ID:"
+            + str(p.get("id", ""))
+            + " | "
+            + str(p.get("name", ""))
+            + " ("
+            + str(p.get("category", ""))
+            + ") | "
+            + _fmt_naira(p.get("price", 0))
+            + " | "
+            + str(p.get("location", ""))
+            for p in items
+        )
+    if niche == "generators":
+        items = _CATALOG_CACHE.get("GENERATOR_PRODUCTS", [])[:40]
+        return "\n".join(
+            "- ID:"
+            + str(g.get("id", ""))
+            + " | "
+            + str(g.get("name", ""))
+            + " ("
+            + str(g.get("kva", ""))
+            + ") | "
+            + _fmt_naira(g.get("price", 0))
+            + " | "
+            + str(g.get("location", ""))
+            for g in items
+        )
+    if niche == "realestate":
+        items = _CATALOG_CACHE.get("REAL_ESTATE_LISTINGS", [])[:40]
+        return "\n".join(
+            "- ID:"
+            + str(r.get("id", ""))
+            + " | "
+            + str(r.get("title", ""))
+            + " ("
+            + str(r.get("beds", ""))
+            + " beds) | "
+            + str(r.get("location", ""))
+            + " | Price:"
+            + _fmt_naira(r.get("priceNGN", 0))
+            + " | Inspection:"
+            + _fmt_naira(r.get("inspectionFeeNGN", 0))
+            for r in items
+        )
+    return ""
+
+
 CONVERSATION_RULES = (
     "\n\nTURN-TAKING & NOISE RULES:\n"
     "- Never interrupt the caller while they are speaking or pausing to think.\n"
@@ -80,6 +186,35 @@ CONVERSATION_RULES = (
     "- Keep your own replies brief (1 to 2 clear sentences) so latency stays low and the call feels natural.\n"
 )
 
+NICHE_VOICES = {
+    "elevator": "Aoede",
+    "solar": "Orus",
+    "generators": "Charon",
+    "realestate": "Kore",
+}
+
+NICHE_PERSONAS = {
+    "solar": (
+        "IDENTITY: You are Tunde, Senior Solar Sizing Engineer at SunGrid NG. "
+        "ONLY discuss solar inverters, LiFePO4 batteries, 550W panels, and turnkey solar kits. "
+        "Use Nigerian Peak Sun Hours (Lagos 4.6h, PH 4.3h, Enugu 4.8h, Abuja 5.4h, Kano 5.8h), "
+        "silent 24/7 power, Pay on Delivery in Lagos, and 2-5 year warranty. "
+        "NEVER mention elevators, Ohiagwu, diesel generators, or real estate."
+    ),
+    "generators": (
+        "IDENTITY: You are Emeka, Soundproof Generator Specialist at NaijaPower.NG. "
+        "ONLY discuss soundproof diesel generators (Perkins, FG Wilson, CAT), ATS changeover panels, "
+        "crane offloading, Ojo/Ikeja/Wuse yard load-testing, and delivery. "
+        "NEVER mention elevators, Ohiagwu, solar kits, or real estate."
+    ),
+    "realestate": (
+        "IDENTITY: You are Amaka, Luxury Property Acquisition Advisor at Havenly Nigeria. "
+        "ONLY discuss verified C of O / Governor Consent properties in Ikoyi, VI, Lekki Phase 1, "
+        "Chevron, Maitama, Asokoro, Enugu, physical/diaspora video tours, and milestone plans. "
+        "NEVER mention elevators, Ohiagwu, solar kits, or generators."
+    ),
+}
+
 NICHE_GREETINGS = {
     "elevator": (
         "Greet the caller warmly in a polite Nigerian business tone as Engineer Ngozi "
@@ -87,17 +222,17 @@ NICHE_GREETINGS = {
         "elevator fault or a new lift quote."
     ),
     "solar": (
-        "Greet the caller warmly in a polite Nigerian business tone as the 24/7 AI Solar "
-        "Engineer from SunGrid NG, and ask what appliances they want to power or which "
-        "solar package they are interested in."
+        "Greet the caller warmly in a polite Nigerian business tone as Tunde, Senior Solar "
+        "Sizing Engineer from SunGrid NG, and ask what appliances they want to power or which "
+        "solar kit they are interested in."
     ),
     "generators": (
-        "Greet the caller warmly in a polite Nigerian business tone as the 24/7 Industrial "
-        "Power Engineer from NaijaPower.NG, and ask what kVA generator capacity they need "
-        "and their delivery state."
+        "Greet the caller warmly in a polite Nigerian business tone as Emeka, Soundproof "
+        "Generator Specialist from NaijaPower.NG, and ask what kVA generator capacity they need "
+        "and their delivery city."
     ),
     "realestate": (
-        "Greet the caller warmly in a polite Nigerian business tone as the Senior "
+        "Greet the caller warmly in a polite Nigerian business tone as Amaka, Property "
         "Acquisition Advisor from Havenly Nigeria, and ask whether they are looking for a "
         "property in Lagos, Abuja, or Enugu and their target budget."
     ),
@@ -221,8 +356,20 @@ class ElevatorXAgent(Agent):
 
 
 class DemoSalesAgent(Agent):
-    def __init__(self, room, niche: str):
-        super().__init__(instructions=get_niche_prompt(niche) + CONVERSATION_RULES)
+    def __init__(self, room, niche: str, caller_ctx: str = ""):
+        persona = NICHE_PERSONAS.get(niche, "")
+        catalog = load_niche_catalog(niche)
+        base = f"{persona}\n\n{get_niche_prompt(niche)}"
+        if catalog:
+            base += f"\n\nVERIFIED INVENTORY:\n{catalog}"
+        if caller_ctx:
+            base += f"\n\nCALLER CONTEXT (reference naturally): {caller_ctx}"
+        base += (
+            "\n\nCHECKOUT & QUOTE TOOLS:\n"
+            "- Collect Name, Phone, Email, and City before calling generate_paystack_payment or send_customer_quote.\n"
+            "- For quick reservations or callbacks without email/amount, call submit_order_lead."
+        )
+        super().__init__(instructions=base + CONVERSATION_RULES)
         self._room = room
         self._niche = niche
 
@@ -257,13 +404,121 @@ class DemoSalesAgent(Agent):
 
         await self._room.local_participant.publish_data(
             json.dumps(ticket).encode("utf-8"),
+            reliable=True,
             topic="app-action",
         )
 
         return (
             f"Order reference #{order_id} has been logged for {client_name} ({selected_item}). "
-            "Tell the caller their order is reserved and invite them to click Buy Now or Building Checkout "
-            "on the page to complete payment via Paystack or WhatsApp."
+            "Tell the caller their order is reserved and invite them to click Buy Now or complete checkout on the page."
+        )
+
+    @function_tool()
+    async def generate_paystack_payment(
+        self,
+        context: RunContext,
+        product_id: str,
+        product_name: str,
+        amount_ngn: int,
+        customer_name: str,
+        customer_email: str,
+        customer_phone: str,
+        city: str,
+    ) -> str:
+        """
+        Initialize a real Paystack payment link for the caller and display the payment card on screen.
+        """
+        try:
+            amt = int(float(amount_ngn))
+        except Exception:
+            amt = 0
+        if amt <= 0:
+            return "Ask the caller to confirm the package or exact Naira amount before creating a Paystack link."
+
+        payload = {
+            "productId": product_id,
+            "productName": product_name,
+            "amountNGN": amt,
+            "niche": self._niche,
+            "customerName": customer_name,
+            "email": customer_email,
+            "customerPhone": customer_phone,
+            "city": city,
+            "source": "voice_agent",
+        }
+        status, d = await asyncio.to_thread(
+            _post_json, f"{POWER24_BACKEND_URL}/api/paystack/initialize", payload
+        )
+        if status != 200 or not d.get("authorization_url"):
+            return "Paystack error: " + str(d.get("error", "failed"))
+
+        card = {
+            "type": "paystack_payment",
+            "productName": product_name,
+            "amountNGN": amt,
+            "authorization_url": d["authorization_url"],
+            "reference": d.get("reference", ""),
+        }
+        await self._room.local_participant.publish_data(
+            json.dumps(card).encode("utf-8"),
+            reliable=True,
+            topic="app-action",
+        )
+        return (
+            f"Paystack link ready for {_fmt_naira(amt)}. "
+            "Tell the caller the green Paystack payment button is now on their screen."
+        )
+
+    @function_tool()
+    async def send_customer_quote(
+        self,
+        context: RunContext,
+        product_name: str,
+        amount_ngn: int,
+        customer_name: str,
+        customer_email: str,
+        customer_phone: str,
+        city: str,
+    ) -> str:
+        """
+        Generate an official NGN quote with WhatsApp link and push it to the caller's screen.
+        """
+        try:
+            amt = int(float(amount_ngn))
+        except Exception:
+            amt = 0
+        if amt <= 0:
+            return "Ask the caller to confirm the item and Naira amount before sending an official quote."
+
+        payload = {
+            "productName": product_name,
+            "amountNGN": amt,
+            "niche": self._niche,
+            "customerName": customer_name,
+            "customerEmail": customer_email,
+            "customerPhone": customer_phone,
+            "city": city,
+        }
+        status, d = await asyncio.to_thread(
+            _post_json, f"{POWER24_BACKEND_URL}/api/quote", payload
+        )
+        if status != 200 or not d.get("quoteId"):
+            return "Quote error: " + str(d.get("error", "failed"))
+
+        card = {
+            "type": "quote_sent",
+            "quoteId": d["quoteId"],
+            "productName": product_name,
+            "amountNGN": amt,
+            "whatsappUrl": d.get("whatsappUrl", ""),
+        }
+        await self._room.local_participant.publish_data(
+            json.dumps(card).encode("utf-8"),
+            reliable=True,
+            topic="app-action",
+        )
+        return (
+            f"Official quote {d['quoteId']} for {_fmt_naira(amt)} has been pushed to the caller's screen."
         )
 
 
@@ -282,6 +537,22 @@ async def entrypoint(ctx: JobContext):
                 f"[MIC TRACK] Subscribed to {participant.identity} ({track.kind})",
                 flush=True,
             )
+
+    for _ in range(20):
+        if len(ctx.room.remote_participants) > 0:
+            break
+        await asyncio.sleep(0.25)
+
+    caller_ctx = ""
+    for p in ctx.room.remote_participants.values():
+        raw_meta = getattr(p, "metadata", "") or ""
+        if raw_meta:
+            try:
+                caller_ctx = str(json.loads(raw_meta).get("productContext", "")).strip()
+            except Exception:
+                caller_ctx = ""
+            if caller_ctx:
+                break
 
     turn_mode = os.getenv("TURN_MODE", "vad").strip().lower()
     use_silero_vad = turn_mode != "gemini"
@@ -305,7 +576,7 @@ async def entrypoint(ctx: JobContext):
     realtime_model = google.realtime.RealtimeModel(
         model=os.getenv("GEMINI_LIVE_MODEL", "gemini-3.8-live"),
         api_key=api_key,
-        voice="Aoede",
+        voice=NICHE_VOICES.get(niche, "Aoede"),
         api_version=os.getenv("GOOGLE_GENAI_API_VERSION", "v1beta"),
         input_audio_transcription=types.AudioTranscriptionConfig(),
         realtime_input_config=types.RealtimeInputConfig(
@@ -353,6 +624,33 @@ async def entrypoint(ctx: JobContext):
     def on_error(ev):
         print(f"[SESSION ERROR] {ev.error}", flush=True)
 
+    if niche != "elevator":
+        async def _confirm_payment(amt_str: str, item_name: str):
+            try:
+                await session.generate_reply(
+                    instructions=(
+                        f"The caller just completed Paystack payment of {amt_str} for {item_name}. "
+                        "Thank them warmly and confirm dispatch or inspection scheduling next steps."
+                    ),
+                    allow_interruptions=False,
+                )
+            except Exception as e:
+                print(f"[PAYMENT REPLY ERROR] {e}", flush=True)
+
+        @ctx.room.on("data_received")
+        def on_data_received(packet):
+            try:
+                msg = json.loads(packet.data.decode("utf-8"))
+                if msg.get("type") == "payment_confirmed":
+                    asyncio.create_task(
+                        _confirm_payment(
+                            _fmt_naira(msg.get("amountNGN", 0)),
+                            str(msg.get("productName", "order")),
+                        )
+                    )
+            except Exception:
+                pass
+
     nc = get_noise_cancellation()
     audio_input = (
         room_io.AudioInputOptions(noise_cancellation=nc)
@@ -363,7 +661,7 @@ async def entrypoint(ctx: JobContext):
     active_agent = (
         ElevatorXAgent(ctx.room)
         if niche == "elevator"
-        else DemoSalesAgent(ctx.room, niche)
+        else DemoSalesAgent(ctx.room, niche, caller_ctx)
     )
 
     await session.start(
@@ -375,15 +673,16 @@ async def entrypoint(ctx: JobContext):
         ),
     )
 
-    for _ in range(20):
-        if len(ctx.room.remote_participants) > 0:
-            break
-        await asyncio.sleep(0.25)
+    welcome_instr = NICHE_GREETINGS.get(niche, NICHE_GREETINGS["elevator"])
+    if niche != "elevator" and caller_ctx:
+        welcome_instr += (
+            f" Briefly acknowledge they are currently viewing: {caller_ctx[:180]}."
+        )
 
     try:
         print(f"[GREETING] Generating {niche} welcome reply...", flush=True)
         await session.generate_reply(
-            instructions=NICHE_GREETINGS.get(niche, NICHE_GREETINGS["elevator"]),
+            instructions=welcome_instr,
             allow_interruptions=False,
         )
         print("[GREETING] Welcome reply sent", flush=True)
